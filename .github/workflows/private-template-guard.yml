@@ -1,0 +1,84 @@
+name: private-template-guard
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+concurrency:
+  group: private-template-guard-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fail if a LICENSE file exists
+        run: |
+          for f in LICENSE LICENSE.md LICENSE.txt COPYING COPYING.LESSER; do
+            if [ -e "$f" ]; then
+              echo "::error file=$f::LICENSE-style file present — this is a private repo and must not ship a license."
+              exit 1
+            fi
+          done
+
+      - name: Fail if package.json is missing private/UNLICENSED
+        run: |
+          node -e '
+            const p = require("./package.json");
+            let bad = false;
+            if (p.private !== true) {
+              console.error("package.json must have \"private\": true");
+              bad = true;
+            }
+            if (p.license !== "UNLICENSED") {
+              console.error("package.json \"license\" must be \"UNLICENSED\" (got " + JSON.stringify(p.license) + ")");
+              bad = true;
+            }
+            if (bad) process.exit(1);
+          '
+
+      - name: Fail if debian/copyright declares an OSI license
+        run: |
+          if [ ! -f debian/copyright ]; then
+            echo "::error file=debian/copyright::debian/copyright is missing."
+            exit 1
+          fi
+          if grep -Eq "^License:[[:space:]]*(LGPL|GPL|MIT|Apache|BSD|MPL)" debian/copyright; then
+            echo "::error file=debian/copyright::debian/copyright declares an OSI license."
+            exit 1
+          fi
+          if ! grep -Eq "^License:[[:space:]]*proprietary" debian/copyright; then
+            echo "::error file=debian/copyright::debian/copyright must declare 'License: proprietary'."
+            exit 1
+          fi
+
+      - name: Fail if public-community files are present
+        run: |
+          for f in CONTRIBUTING.md CODE_OF_CONDUCT.md .github/FUNDING.yml; do
+            if [ -e "$f" ]; then
+              echo "::error file=$f::Public-community file present in a private repo."
+              exit 1
+            fi
+          done
+
+      - name: Fail if this repo is publicly reachable on github.com
+        run: |
+          # Unauthenticated GET. Public repo → 200. Private repo → 404.
+          status=$(curl -sS -o /dev/null -w "%{http_code}" \
+            "https://github.com/${{ github.repository }}")
+          case "$status" in
+            404)
+              echo "Repo is not publicly reachable (HTTP $status) — OK."
+              ;;
+            200)
+              echo "::error::Repo https://github.com/${{ github.repository }} is publicly reachable (HTTP $status). It must be private."
+              exit 1
+              ;;
+            *)
+              echo "::error::Unexpected HTTP $status from github.com check. Investigate before merging."
+              exit 1
+              ;;
+          esac

@@ -1,0 +1,9 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: bbb-plugin-private-template
+
+Files: *
+Copyright: 2026 BigBlueButton Inc.
+License: proprietary
+ This software is the proprietary and confidential property of
+ BigBlueButton Inc. Unauthorized copying, distribution, modification,
+ or use of this software, in any form, is strictly prohibited.
