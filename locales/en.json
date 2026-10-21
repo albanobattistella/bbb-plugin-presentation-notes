@@ -11,5 +11,9 @@
   "next": "Next",
   "previousSlide": "Previous slide",
   "nextSlide": "Next slide",
-  "popOutUnavailable": "Pop-out window is not available yet"
+  "popOut": "Pop out speaker notes",
+  "popOutBlocked": "The browser blocked the pop-out window.",
+  "inAnotherWindow": "Speaker notes are open in another window.",
+  "bringBack": "Bring notes back",
+  "popupTitle": "Speaker notes"
 }

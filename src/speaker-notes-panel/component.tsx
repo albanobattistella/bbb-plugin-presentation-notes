@@ -3,6 +3,13 @@ import * as React from 'react';
 import { PluginApi } from 'bigbluebutton-html-plugin-sdk';
 
 import {
+  close as closePopup,
+  getSnapshot as getPopupSnapshot,
+  openOrFocus,
+  subscribe as subscribeToPopup,
+} from '../popup/store';
+
+import {
   CURRENT_PAGE_SUBSCRIPTION,
   PRESENTATION_PAGES_SUBSCRIPTION,
   SET_PRESENTATION_PAGE_MUTATION,
@@ -10,6 +17,7 @@ import {
 } from './queries';
 import {
   Content,
+  BringBackButton,
   Counter,
   Header,
   HeaderActions,
@@ -18,6 +26,7 @@ import {
   Navigator,
   Notes,
   Panel,
+  PopOutMessage,
   SlideHeading,
   StateMessage,
   Thumbnail,
@@ -56,6 +65,7 @@ const SpeakerNotesPanel: React.FC<SpeakerNotesPanelProps> = ({
   messages,
   pluginApi,
 }) => {
+  const popup = React.useSyncExternalStore(subscribeToPopup, getPopupSnapshot);
   const useSubscription = pluginApi.useCustomSubscription!;
   const useMutation = pluginApi.useCustomMutation!;
   const notesResult = useSubscription<SpeakerNotesData>(SPEAKER_NOTES_SUBSCRIPTION);
@@ -124,10 +134,10 @@ const SpeakerNotesPanel: React.FC<SpeakerNotesPanelProps> = ({
       <Header>
         <HeaderActions data-test="speaker-notes-header-actions">
           <IconButton
-            aria-label={message(messages, 'popOutUnavailable', 'Pop-out window is not available yet')}
+            aria-label={message(messages, 'popOut', 'Pop out speaker notes')}
             data-test="speaker-notes-popout"
-            disabled
-            title={message(messages, 'popOutUnavailable', 'Pop-out window is not available yet')}
+            onClick={() => openOrFocus(message(messages, 'popupTitle', 'Speaker notes'))}
+            title={message(messages, 'popOut', 'Pop out speaker notes')}
             type="button"
           >
             <i className="icon-bbb-popout_window" aria-hidden="true" />
@@ -135,12 +145,32 @@ const SpeakerNotesPanel: React.FC<SpeakerNotesPanelProps> = ({
         </HeaderActions>
       </Header>
       <Content>
-        {currentPage && (
-          <SlideHeading data-test="speaker-notes-slide-heading">
-            {message(messages, 'slide', 'Slide')} {currentPage.num}
-          </SlideHeading>
+        {popup.status === 'open' ? (
+          <PopOutMessage data-test="speaker-notes-in-another-window">
+            <StateMessage>{message(messages, 'inAnotherWindow', 'Speaker notes are open in another window.')}</StateMessage>
+            <BringBackButton
+              data-test="speaker-notes-bring-back"
+              onClick={closePopup}
+              type="button"
+            >
+              {message(messages, 'bringBack', 'Bring notes back')}
+            </BringBackButton>
+          </PopOutMessage>
+        ) : (
+          <>
+            {popup.status === 'blocked' && (
+              <StateMessage data-test="speaker-notes-popout-blocked">
+                {message(messages, 'popOutBlocked', 'The browser blocked the pop-out window.')}
+              </StateMessage>
+            )}
+            {currentPage && (
+              <SlideHeading data-test="speaker-notes-slide-heading">
+                {message(messages, 'slide', 'Slide')} {currentPage.num}
+              </SlideHeading>
+            )}
+            {renderContent()}
+          </>
         )}
-        {renderContent()}
       </Content>
       {currentPage && (
         <Navigator data-test="speaker-notes-navigator">

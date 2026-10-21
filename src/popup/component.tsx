@@ -1,0 +1,68 @@
+import * as React from 'react';
+
+import { PluginApi } from 'bigbluebutton-html-plugin-sdk';
+
+import {
+  CURRENT_PAGE_SUBSCRIPTION,
+  SPEAKER_NOTES_SUBSCRIPTION,
+} from '../speaker-notes-panel/queries';
+import {
+  Content,
+  Notes,
+  PopupPanel,
+  SlideHeading,
+  StateMessage,
+} from '../speaker-notes-panel/styles';
+import {
+  CurrentPageData,
+  Messages,
+  SpeakerNotesData,
+} from '../speaker-notes-panel/types';
+
+interface PopupContentProps {
+  messages: Messages;
+  pluginApi: PluginApi;
+}
+
+const message = (messages: Messages, key: string, fallback: string): string => (
+  messages[key] || fallback
+);
+
+const PopupContent: React.FC<PopupContentProps> = ({ messages, pluginApi }) => {
+  const useSubscription = pluginApi.useCustomSubscription!;
+  const notesResult = useSubscription<SpeakerNotesData>(SPEAKER_NOTES_SUBSCRIPTION);
+  const currentPageResult = useSubscription<CurrentPageData>(CURRENT_PAGE_SUBSCRIPTION);
+  const currentPage = currentPageResult.data?.pres_page_curr?.[0];
+  const note = notesResult.data?.pres_page_speakerNotes?.[0];
+
+  const renderContent = () => {
+    if (currentPageResult.loading || notesResult.loading) {
+      return <StateMessage data-test="speaker-notes-popup-loading">{message(messages, 'loading', 'Loading speaker notes...')}</StateMessage>;
+    }
+    if (currentPageResult.error || notesResult.error) {
+      return <StateMessage data-test="speaker-notes-popup-error">{message(messages, 'error', 'Speaker notes could not be loaded.')}</StateMessage>;
+    }
+    if (!currentPage) {
+      return <StateMessage data-test="speaker-notes-popup-no-presentation">{message(messages, 'noPresentation', 'No presentation is currently available.')}</StateMessage>;
+    }
+    if (!note?.speakerNotes.trim()) {
+      return <StateMessage data-test="speaker-notes-popup-empty">{message(messages, 'empty', 'This slide has no speaker notes.')}</StateMessage>;
+    }
+    return <Notes data-test="speaker-notes-popup-text">{note.speakerNotes}</Notes>;
+  };
+
+  return (
+    <PopupPanel data-test="speaker-notes-popup">
+      <Content>
+        {currentPage && (
+          <SlideHeading data-test="speaker-notes-popup-slide-heading">
+            {message(messages, 'slide', 'Slide')} {currentPage.num}
+          </SlideHeading>
+        )}
+        {renderContent()}
+      </Content>
+    </PopupPanel>
+  );
+};
+
+export default PopupContent;

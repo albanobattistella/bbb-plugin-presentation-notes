@@ -75,6 +75,35 @@ export const StateMessage = styled.p`
   margin: 0;
 `;
 
+export const PopupPanel = styled.section`
+  background: #fff;
+  color: #1f2937;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+`;
+
+export const PopOutMessage = styled.div`
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+`;
+
+export const BringBackButton = styled.button`
+  background: #1d4ed8;
+  border: 0;
+  border-radius: 4px;
+  color: #fff;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 8px 12px;
+
+  &:hover, &:focus-visible {
+    background: #1e40af;
+  }
+`;
+
 export const Navigator = styled.footer`
   align-items: center;
   background: #f6f7fb;
