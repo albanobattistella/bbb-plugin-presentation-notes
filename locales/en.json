@@ -1,0 +1,17 @@
+{
+  "title": "SPEAKER NOTES",
+  "section": "Presentation",
+  "menuLabel": "Speaker notes",
+  "slide": "Slide",
+  "loading": "Loading speaker notes...",
+  "error": "Speaker notes could not be loaded.",
+  "noPresentation": "No presentation is currently available.",
+  "empty": "This slide has no speaker notes.",
+  "previous": "Previous",
+  "next": "Next",
+  "previousSlide": "Previous slide",
+  "nextSlide": "Next slide",
+  "expand": "Expand panel",
+  "popOutUnavailable": "Pop-out window is not available yet",
+  "minimize": "Minimize panel"
+}

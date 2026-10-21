@@ -1,4 +1,4 @@
-# Private BigBlueButton Plugin
+# Presentation Notes Plugin
 
 > **NOTICE — Private & Proprietary.** This repository contains a private,
 > proprietary BigBlueButton plugin owned by BigBlueButton Inc. It is **not**
@@ -8,7 +8,10 @@
 
 ## Description
 
-_A brief description of the plugin (purpose, screenshots, short video)._
+Displays the current slide's speaker notes in a private side panel for the
+presenter and moderators. Presenters can move the meeting presentation to the
+previous or next slide from the panel; other moderators receive read-only
+notes and slide position.
 
 ## Building the Plugin
 
