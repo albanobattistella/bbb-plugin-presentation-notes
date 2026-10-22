@@ -1,4 +1,4 @@
-import { expect, Page, test } from '@playwright/test';
+import { expect, Locator, Page, test } from '@playwright/test';
 import { resolve } from 'path';
 import { elements } from '../elements';
 import { createAndJoinMeeting, openSpeakerNotesPanel, uploadPresentation } from '../core/session';
@@ -13,6 +13,15 @@ const setTheme = (page: Page, dark: boolean) => page.evaluate((enabled) => {
   document.documentElement.dataset.bbbTheme = enabled ? 'dark' : 'light';
   window.dispatchEvent(new CustomEvent('darkmodechange', { detail: { enabled } }));
 }, dark);
+const expectButtonsToFit = async (form: Locator, container: Locator) => {
+  const bounds = await container.boundingBox();
+  if (!bounds) throw new Error('Settings container is not visible');
+  const fits = await form.locator('button').evaluateAll((buttons, bounds) => buttons.every((button) => {
+    const box = button.getBoundingClientRect();
+    return button.scrollWidth <= button.clientWidth && box.left >= bounds.left && box.right <= bounds.right;
+  }), bounds);
+  expect(fits).toBe(true);
+};
 
 test.describe('reading settings', () => {
   test.skip(!process.env.BBB_URL || !process.env.BBB_SECRET, 'requires BBB credentials');
@@ -49,18 +58,11 @@ test.describe('reading settings', () => {
       await uploadPresentation(page, fixture);
       await openSpeakerNotesPanel(page);
       await page.locator(elements.settingsButton).click();
-      const panelMonospace = page.getByRole('button', { name: 'Monospace', exact: true });
       const panelForm = page.locator('[data-test="speaker-notes-settings"]');
-      expect(await panelForm.evaluate((form) => {
-        const panel = form.closest('[data-test="speaker-notes-panel"]')!;
-        const panelBox = panel.getBoundingClientRect();
-        return panel.scrollWidth <= panel.clientWidth && [...form.querySelectorAll('button')].every((button) => {
-          const box = button.getBoundingClientRect();
-          return box.left >= panelBox.left && box.right <= panelBox.right;
-        });
-      })).toBe(true);
-      await panelMonospace.click();
-      expect(await panelMonospace.evaluate((button) => button.scrollWidth <= button.clientWidth)).toBe(true);
+      for (const family of ['Default', 'Sans-serif', 'Serif', 'Monospace']) {
+        await panelForm.getByRole('button', { name: family, exact: true }).click();
+        await expectButtonsToFit(panelForm, page.locator(elements.panel));
+      }
       await page.getByLabel('Font size').fill('30');
       await page.getByLabel('Automatic').uncheck();
       await page.getByLabel('Text color').fill('#123456');
@@ -83,10 +85,9 @@ test.describe('reading settings', () => {
       }
       await expect(popupForm.getByText('Reading settings')).toHaveCSS('color', 'rgb(31, 41, 55)');
       await expect(popup.locator('[data-test="speaker-notes-popup-settings-icon"]')).toBeVisible();
-      const monospace = popupForm.getByRole('button', { name: 'Monospace', exact: true });
-      expect(await monospace.evaluate((button) => button.scrollWidth <= button.clientWidth)).toBe(true);
+      await expectButtonsToFit(popupForm, popup.locator(elements.popupPanel));
       await popup.getByRole('button', { name: 'Reset to defaults' }).click();
-      expect(await monospace.evaluate((button) => button.scrollWidth <= button.clientWidth)).toBe(true);
+      await expectButtonsToFit(popupForm, popup.locator(elements.popupPanel));
       await expect(popup.locator(elements.popupText)).toHaveCSS('font-size', '14px');
       await expect(popup.locator(elements.popupText)).toHaveCSS('color', 'rgb(31, 41, 55)');
       await expect(popup.locator(elements.popupSettingsButton)).toHaveCSS('color', 'rgb(31, 41, 55)');
@@ -143,11 +144,13 @@ test.describe('reading settings', () => {
         await expect(participant.locator(elements.panelContent)).toHaveCSS('color', 'rgb(245, 245, 245)');
         await expect(popup.locator(elements.popupPanel)).toHaveCSS('background-color', 'rgb(24, 26, 27)');
         await expect(popup.locator('[data-test="speaker-notes-popup-slide-heading"]')).toHaveCSS('color', 'rgb(245, 245, 245)');
+        await expect(popup.locator('[data-test="speaker-notes-popup-slide-heading"]')).toHaveCSS('font-family', /Source Sans Pro/);
         await expect(popup.locator(elements.popupSettingsButton)).toHaveCSS('color', 'rgb(245, 245, 245)');
         await popup.locator(elements.popupSettingsButton).click();
         await expect(popup.getByText('Reading settings')).toHaveCSS('color', 'rgb(245, 245, 245)');
         await page.locator('button[data-test="nextSlide"]').click();
         await expect(popup.locator('[data-test="speaker-notes-popup-empty"]')).toHaveCSS('color', 'rgb(245, 245, 245)');
+        await expect(popup.locator('[data-test="speaker-notes-popup-empty"]')).toHaveCSS('font-family', /Source Sans Pro/);
         await page.locator('button[data-test="previousSlide"]').click();
         await setTheme(participant, false);
         await expect(participant.locator(elements.panelContent)).toHaveCSS('color', 'rgb(31, 41, 55)');

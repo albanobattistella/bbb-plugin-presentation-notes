@@ -72,6 +72,7 @@ export const PopupPanel = styled.section<{ $background: string; $color: string }
   color: ${({ $color }) => $color};
   display: flex;
   flex-direction: column;
+  font-family: "Source Sans Pro", Arial, sans-serif;
 `;
 
 export const PopOutMessage = styled.div`
