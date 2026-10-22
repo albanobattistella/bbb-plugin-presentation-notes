@@ -8,11 +8,11 @@ import {
 } from '../speaker-notes-panel/queries';
 import {
   Content,
-  Notes,
   PopupPanel,
   SlideHeading,
   StateMessage,
 } from '../speaker-notes-panel/styles';
+import NotesRenderer from '../notes-renderer/component';
 import {
   CurrentPageData,
   Messages,
@@ -48,7 +48,7 @@ const PopupContent: React.FC<PopupContentProps> = ({ messages, pluginApi }) => {
     if (!note?.speakerNotes.trim()) {
       return <StateMessage data-test="speaker-notes-popup-empty">{message(messages, 'empty', 'This slide has no speaker notes.')}</StateMessage>;
     }
-    return <Notes data-test="speaker-notes-popup-text">{note.speakerNotes}</Notes>;
+    return <NotesRenderer plainText={note.speakerNotes} structured={note.speakerNotesJson} testId="speaker-notes-popup-text" />;
   };
 
   return (

@@ -1,7 +1,6 @@
 import styled from 'styled-components';
 
 export const Panel = styled.section`
-  background: #fff;
   color: #1f2937;
   display: flex;
   flex-direction: column;
@@ -61,13 +60,6 @@ export const SlideHeading = styled.h3`
   margin: 0 0 18px;
 `;
 
-export const Notes = styled.div`
-  color: #667085;
-  font-size: 14px;
-  line-height: 1.55;
-  white-space: pre-wrap;
-`;
-
 export const StateMessage = styled.p`
   color: #667085;
   font-size: 14px;
@@ -76,7 +68,6 @@ export const StateMessage = styled.p`
 `;
 
 export const PopupPanel = styled.section`
-  background: #fff;
   color: #1f2937;
   display: flex;
   flex-direction: column;

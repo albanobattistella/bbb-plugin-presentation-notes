@@ -5,6 +5,7 @@ export const SPEAKER_NOTES_SUBSCRIPTION = `
       pageId
       num
       speakerNotes
+      speakerNotesJson
     }
   }
 `;

@@ -24,7 +24,6 @@ import {
   IconButton,
   NavigationButton,
   Navigator,
-  Notes,
   Panel,
   PopOutMessage,
   SlideHeading,
@@ -32,6 +31,7 @@ import {
   Thumbnail,
   ThumbnailPlaceholder,
 } from './styles';
+import NotesRenderer from '../notes-renderer/component';
 import {
   CurrentPageData,
   Messages,
@@ -112,7 +112,7 @@ const SpeakerNotesPanel: React.FC<SpeakerNotesPanelProps> = ({
     if (!note?.speakerNotes.trim()) {
       return <StateMessage data-test="speaker-notes-empty">{message(messages, 'empty', 'This slide has no speaker notes.')}</StateMessage>;
     }
-    return <Notes data-test="speaker-notes-text">{note.speakerNotes}</Notes>;
+    return <NotesRenderer plainText={note.speakerNotes} structured={note.speakerNotesJson} testId="speaker-notes-text" />;
   };
 
   const renderThumbnail = (page: PresentationPage | undefined, label: string) => {

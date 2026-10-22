@@ -3,6 +3,7 @@ export interface SpeakerNotePage {
   pageId: string;
   num: number;
   speakerNotes: string;
+  speakerNotesJson: unknown;
 }
 
 export interface SpeakerNotesData {
