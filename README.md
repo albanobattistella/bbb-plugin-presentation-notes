@@ -27,6 +27,20 @@ The above command will generate the `dist` folder, containing the bundled
 JavaScript file. This file can be hosted on an internal HTTPS server along
 with its `manifest.json`.
 
+## Testing
+
+The Playwright test runs against a live BigBlueButton server with this plugin
+installed. Set the server URL and shared secret before running it:
+
+```bash
+BBB_URL=https://bbb.example.com \
+BBB_SECRET=<shared-secret> \
+npm test
+```
+
+The test creates and ends its own meeting. `BBB_URL` may be the server root or
+the BigBlueButton API root ending in `/bigbluebutton/`.
+
 If you install the plugin separately from the manifest, remember to change the
 `javascriptEntrypointUrl` in `manifest.json` to the correct endpoint.
 
