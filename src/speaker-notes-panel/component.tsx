@@ -56,7 +56,6 @@ const SpeakerNotesPanel: React.FC<SpeakerNotesPanelProps> = ({
   messages,
   pluginApi,
 }) => {
-  const [expanded, setExpanded] = React.useState(false);
   const useSubscription = pluginApi.useCustomSubscription!;
   const useMutation = pluginApi.useCustomMutation!;
   const notesResult = useSubscription<SpeakerNotesData>(SPEAKER_NOTES_SUBSCRIPTION);
@@ -121,19 +120,9 @@ const SpeakerNotesPanel: React.FC<SpeakerNotesPanelProps> = ({
   const nextDisabled = !isPresenter || !nextPage || mutationLoading;
 
   return (
-    <Panel expanded={expanded} data-test="speaker-notes-panel">
+    <Panel data-test="speaker-notes-panel">
       <Header>
-        <HeaderActions>
-          <IconButton
-            aria-label={message(messages, 'expand', 'Expand panel')}
-            aria-pressed={expanded}
-            data-test="speaker-notes-expand"
-            onClick={() => setExpanded((value) => !value)}
-            title={message(messages, 'expand', 'Expand panel')}
-            type="button"
-          >
-            {expanded ? '↙' : '↗'}
-          </IconButton>
+        <HeaderActions data-test="speaker-notes-header-actions">
           <IconButton
             aria-label={message(messages, 'popOutUnavailable', 'Pop-out window is not available yet')}
             data-test="speaker-notes-popout"
@@ -141,7 +130,7 @@ const SpeakerNotesPanel: React.FC<SpeakerNotesPanelProps> = ({
             title={message(messages, 'popOutUnavailable', 'Pop-out window is not available yet')}
             type="button"
           >
-            ▣
+            <i className="icon-bbb-popout_window" aria-hidden="true" />
           </IconButton>
         </HeaderActions>
       </Header>

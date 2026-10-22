@@ -11,7 +11,5 @@
   "next": "Next",
   "previousSlide": "Previous slide",
   "nextSlide": "Next slide",
-  "expand": "Expand panel",
-  "popOutUnavailable": "Pop-out window is not available yet",
-  "minimize": "Minimize panel"
+  "popOutUnavailable": "Pop-out window is not available yet"
 }

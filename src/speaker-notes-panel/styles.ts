@@ -1,13 +1,13 @@
 import styled from 'styled-components';
 
-export const Panel = styled.section<{ expanded: boolean }>`
+export const Panel = styled.section`
   background: #fff;
   color: #1f2937;
   display: flex;
   flex-direction: column;
   height: 100%;
   min-height: 420px;
-  width: ${({ expanded }) => (expanded ? 'min(44vw, 680px)' : '100%')};
+  width: 100%;
 `;
 
 export const Header = styled.header`
