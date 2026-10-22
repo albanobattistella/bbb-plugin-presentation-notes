@@ -28,7 +28,7 @@ export const IconButton = styled.button`
   background: transparent;
   border: 0;
   border-radius: 4px;
-  color: #667085;
+  color: inherit;
   cursor: pointer;
   display: inline-flex;
   font-size: 18px;
@@ -54,14 +54,14 @@ export const Content = styled.div`
 `;
 
 export const SlideHeading = styled.h3`
-  color: #344054;
+  color: inherit;
   font-size: 16px;
   font-weight: 500;
   margin: 0 0 18px;
 `;
 
 export const StateMessage = styled.p`
-  color: #667085;
+  color: inherit;
   font-size: 14px;
   line-height: 1.5;
   margin: 0;
@@ -72,7 +72,6 @@ export const PopupPanel = styled.section<{ $background: string; $color: string }
   color: ${({ $color }) => $color};
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
 `;
 
 export const PopOutMessage = styled.div`

@@ -28,14 +28,19 @@ export interface PopupWindowLike {
   outerHeight: number;
   innerHeight: number;
   screen: { availHeight: number };
-  document: { documentElement: { scrollHeight: number } };
+  document: {
+    documentElement: { scrollHeight: number };
+    getElementById?(id: string): { scrollHeight: number } | null;
+  };
   resizeTo(width: number, height: number): void;
 }
 
 export const fitPopupWindow = (popup: PopupWindowLike, controller: FitController): number | null => {
   if (!controller.shouldFit()) return null;
+  const contentHeight = popup.document.getElementById?.('presentation-notes-popup-root')?.scrollHeight
+    ?? popup.document.documentElement.scrollHeight;
   const height = fittedOuterHeight(
-    popup.document.documentElement.scrollHeight,
+    contentHeight,
     popup.outerHeight - popup.innerHeight,
     popup.screen.availHeight,
   );

@@ -1,44 +1,112 @@
-import { expect, test } from '@playwright/test';
+import { expect, Page, test } from '@playwright/test';
+import { resolve } from 'path';
 import { elements } from '../elements';
+import { createAndJoinMeeting, openSpeakerNotesPanel, uploadPresentation } from '../core/session';
+
+const fixture = resolve(__dirname, '../fixtures/formatted-notes.pptx');
+const openPopup = async (page: Page): Promise<Page> => {
+  const popupPromise = page.waitForEvent('popup');
+  await page.locator(elements.popout).click();
+  return popupPromise;
+};
+const setTheme = (page: Page, dark: boolean) => page.evaluate((enabled) => {
+  document.documentElement.dataset.bbbTheme = enabled ? 'dark' : 'light';
+  window.dispatchEvent(new CustomEvent('darkmodechange', { detail: { enabled } }));
+}, dark);
 
 test.describe('reading settings', () => {
-  test.skip(!process.env.BBB_URL, 'requires the live BBB environment');
-  test('persists and applies family, size, color, reset, and blocked storage', async ({ page }) => {
-    await page.goto('/');
-    await page.locator(elements.settingsButton).click();
-    await page.getByRole('button', { name: 'Serif', exact: true }).click();
-    await page.getByLabel('Font size').fill('24');
-    await expect(page.locator(elements.panelContent)).toHaveCSS('font-size', '24px');
-    await page.reload();
-    await expect(page.locator(elements.panelContent)).toHaveCSS('font-family', /Georgia/);
-    await page.getByRole('button', { name: 'Reset to defaults' }).click();
-    await expect(page.locator(elements.panelContent)).toHaveCSS('font-size', '14px');
+  test.skip(!process.env.BBB_URL || !process.env.BBB_SECRET, 'requires BBB credentials');
+
+  test('persists settings across a fresh join and reset writes defaults', async ({ page }) => {
+    const session = await createAndJoinMeeting(page);
+    try {
+      await uploadPresentation(page, fixture);
+      await openSpeakerNotesPanel(page);
+      await page.locator(elements.settingsButton).click();
+      await page.getByRole('button', { name: 'Serif', exact: true }).click();
+      await page.getByLabel('Font size').fill('24');
+      await page.getByLabel('Automatic').uncheck();
+      await page.getByLabel('Text color').fill('#123456');
+      await session.joinModerator(page, 'Rejoined Moderator');
+      await openSpeakerNotesPanel(page);
+      await expect(page.locator(elements.panelContent)).toHaveCSS('font-family', /Georgia/);
+      await expect(page.locator(elements.panelContent)).toHaveCSS('font-size', '24px');
+      await expect(page.locator(elements.panelContent)).toHaveCSS('color', 'rgb(18, 52, 86)');
+      await page.locator(elements.settingsButton).click();
+      await page.getByRole('button', { name: 'Reset to defaults' }).click();
+      await expect(page.locator(elements.panelContent)).toHaveCSS('font-size', '14px');
+      expect(await page.evaluate(() => localStorage.getItem('bbb-plugin-presentation-notes.settings.v1'))).toContain('"size":14');
+    } finally { await session.end(); }
   });
-  test('synchronizes panel and popup live and reset restores persisted defaults', async ({ page }) => {
-    await page.goto('/');
-    const popupPromise = page.waitForEvent('popup');
-    await page.locator(elements.popout).click();
-    const popup = await popupPromise;
-    await page.locator(elements.settingsButton).click();
-    await page.getByRole('button', { name: 'Monospace' }).click();
-    await expect(page.locator(elements.panelContent)).toHaveCSS('font-family', /Courier/);
-    await expect(popup.locator(elements.popupText)).toHaveCSS('font-family', /Courier/);
-    await page.getByRole('button', { name: 'Reset to defaults' }).click();
-    await expect(popup.locator(elements.popupText)).toHaveCSS('font-size', '14px');
+
+  test('synchronizes panel and popup live', async ({ page }) => {
+    const session = await createAndJoinMeeting(page);
+    try {
+      await uploadPresentation(page, fixture);
+      await openSpeakerNotesPanel(page);
+      const popup = await openPopup(page);
+      await page.locator(elements.settingsButton).click();
+      await page.getByRole('button', { name: 'Monospace' }).click();
+      await page.getByLabel('Font size').fill('30');
+      await expect(page.locator(elements.panelContent)).toHaveCSS('font-family', /Courier/);
+      await expect(popup.locator(elements.popupText)).toHaveCSS('font-family', /Courier/);
+      await expect(popup.locator(elements.popupText)).toHaveCSS('font-size', '30px');
+    } finally { await session.end(); }
   });
-  test('invalid and blocked storage fall back while in-memory changes remain live', async ({ page }) => {
+
+  test('invalid seeded storage falls back per field', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('bbb-plugin-presentation-notes.settings.v1', JSON.stringify({ version: 1, family: 'Comic', size: 'huge', color: 'red' })));
+    const session = await createAndJoinMeeting(page);
+    try {
+      await uploadPresentation(page, fixture);
+      await openSpeakerNotesPanel(page);
+      await expect(page.locator(elements.panelContent)).toHaveCSS('font-size', '14px');
+      await expect(page.locator(elements.panelContent)).toHaveCSS('color', 'rgb(31, 41, 55)');
+    } finally { await session.end(); }
+  });
+
+  test('blocked get and set keep in-memory updates live', async ({ page }) => {
     await page.addInitScript(() => {
       Object.defineProperty(Storage.prototype, 'getItem', { value: () => { throw new DOMException('blocked', 'SecurityError'); } });
       Object.defineProperty(Storage.prototype, 'setItem', { value: () => { throw new DOMException('blocked', 'SecurityError'); } });
     });
-    await page.goto('/');
-    await expect(page.locator(elements.panelContent)).toHaveCSS('font-size', '14px');
+    const session = await createAndJoinMeeting(page);
+    try {
+      await uploadPresentation(page, fixture);
+      await openSpeakerNotesPanel(page);
+      await page.locator(elements.settingsButton).click();
+      await page.getByLabel('Font size').fill('28');
+      await expect(page.locator(elements.panelContent)).toHaveCSS('font-size', '28px');
+    } finally { await session.end(); }
   });
-  test('Automatic follows light and dark themes for panel and popup', async ({ page }) => {
-    await page.goto('/');
-    await page.evaluate(() => document.documentElement.dataset.bbbTheme = 'dark');
-    await expect(page.locator(elements.panelContent)).toHaveCSS('color', 'rgb(245, 245, 245)');
-    await page.evaluate(() => document.documentElement.dataset.bbbTheme = 'light');
-    await expect(page.locator(elements.panelContent)).toHaveCSS('color', 'rgb(31, 41, 55)');
+
+  test('Automatic follows both themes in panel and popup for presenter and non-presenter moderator', async ({ browser, page }) => {
+    const session = await createAndJoinMeeting(page);
+    const moderatorContext = await browser.newContext();
+    const moderator = await moderatorContext.newPage();
+    try {
+      await uploadPresentation(page, fixture);
+      await session.joinModerator(moderator, 'Non-presenter Moderator');
+      for (const participant of [page, moderator]) {
+        await openSpeakerNotesPanel(participant);
+        const popup = await openPopup(participant);
+        await setTheme(participant, true);
+        await expect(participant.locator(elements.panelContent)).toHaveCSS('color', 'rgb(245, 245, 245)');
+        await expect(popup.locator(elements.popupPanel)).toHaveCSS('background-color', 'rgb(24, 26, 27)');
+        await expect(popup.locator('[data-test="speaker-notes-popup-slide-heading"]')).toHaveCSS('color', 'rgb(245, 245, 245)');
+        await expect(popup.locator(elements.popupSettingsButton)).toHaveCSS('color', 'rgb(245, 245, 245)');
+        await popup.locator(elements.popupSettingsButton).click();
+        await expect(popup.getByText('Reading settings')).toHaveCSS('color', 'rgb(245, 245, 245)');
+        await page.locator('button[data-test="nextSlide"]').click();
+        await expect(popup.locator('[data-test="speaker-notes-popup-empty"]')).toHaveCSS('color', 'rgb(245, 245, 245)');
+        await page.locator('button[data-test="previousSlide"]').click();
+        await setTheme(participant, false);
+        await expect(participant.locator(elements.panelContent)).toHaveCSS('color', 'rgb(31, 41, 55)');
+        await expect(popup.locator(elements.popupText)).toHaveCSS('color', 'rgb(31, 41, 55)');
+      }
+    } finally {
+      await moderatorContext.close();
+      await session.end();
+    }
   });
 });

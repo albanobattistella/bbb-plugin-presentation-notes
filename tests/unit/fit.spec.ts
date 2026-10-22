@@ -38,3 +38,22 @@ test('tolerates resizeTo being ignored', () => {
   };
   expect(() => fitPopupWindow(popup, new FitController())).not.toThrow();
 });
+test('measures natural popup content so a long window can shrink for a short slide', () => {
+  let contentHeight = 900;
+  const calls: number[][] = [];
+  const popup: PopupWindowLike = {
+    outerWidth: 500, outerHeight: 700, innerHeight: 670,
+    screen: { availHeight: 1000 },
+    document: {
+      documentElement: { scrollHeight: 670 },
+      getElementById: () => ({ scrollHeight: contentHeight }),
+    },
+    resizeTo: (width, height) => calls.push([width, height]),
+  };
+  const controller = new FitController();
+  expect(fitPopupWindow(popup, controller)).toBe(700);
+  controller.onResize(500, 700);
+  contentHeight = 100;
+  expect(fitPopupWindow(popup, controller)).toBe(MIN_HEIGHT);
+  expect(calls).toEqual([[500, 700], [500, MIN_HEIGHT]]);
+});

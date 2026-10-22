@@ -2,10 +2,10 @@ import * as React from 'react';
 import styled from 'styled-components';
 import { FontFamily, getSnapshot, resetSettings, setSettings, subscribe } from './store';
 
-const Form = styled.div`display: grid; gap: 14px; padding: 16px;`;
+const Form = styled.div`color: inherit; display: grid; gap: 14px; padding: 16px;`;
 const Row = styled.label`align-items: center; display: grid; gap: 10px; grid-template-columns: 110px minmax(0, 1fr);`;
 const Choices = styled.div`display: flex; flex-wrap: wrap; gap: 5px;`;
-const Button = styled.button<{ $selected?: boolean }>`background: ${({ $selected }) => $selected ? '#1d4ed8' : '#eef2f6'}; border: 0; border-radius: 4px; color: ${({ $selected }) => $selected ? '#fff' : '#344054'}; cursor: pointer; padding: 6px 8px;`;
+const Button = styled.button<{ $selected?: boolean }>`background: ${({ $selected }) => $selected ? '#1d4ed8' : 'rgba(127, 127, 127, 0.18)'}; border: 0; border-radius: 4px; color: ${({ $selected }) => $selected ? '#fff' : 'inherit'}; cursor: pointer; padding: 6px 8px;`;
 interface SettingsProps { onClose: () => void }
 const Settings: React.FC<SettingsProps> = ({ onClose }) => {
   const settings = React.useSyncExternalStore(subscribe, getSnapshot);

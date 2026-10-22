@@ -32,8 +32,20 @@ const assertApiSuccess = async (url: string, operation: string): Promise<void> =
 
 export interface MeetingSession {
   end: () => Promise<void>;
+  joinModerator: (page: Page, fullName: string) => Promise<void>;
   meetingId: string;
 }
+
+const join = async (page: Page, meetingId: string, password: string, fullName: string): Promise<void> => {
+  await page.goto(apiUrl('join', {
+    fullName,
+    meetingID: meetingId,
+    password,
+    redirect: 'true',
+  }), { waitUntil: 'networkidle' });
+  await expect(page.locator('[data-test="joinAudio"]')).toBeVisible({ timeout: 90_000 });
+  await page.keyboard.press('Escape');
+};
 
 export const createAndJoinMeeting = async (page: Page): Promise<MeetingSession> => {
   credentials();
@@ -48,17 +60,11 @@ export const createAndJoinMeeting = async (page: Page): Promise<MeetingSession> 
     name: 'Speaker notes header actions',
   }), 'create');
 
-  await page.goto(apiUrl('join', {
-    fullName: 'Speaker Notes Moderator',
-    meetingID: meetingId,
-    password: moderatorPassword,
-    redirect: 'true',
-  }), { waitUntil: 'networkidle' });
-  await expect(page.locator('[data-test="joinAudio"]')).toBeVisible({ timeout: 90_000 });
-  await page.keyboard.press('Escape');
+  await join(page, meetingId, moderatorPassword, 'Speaker Notes Presenter');
 
   return {
     meetingId,
+    joinModerator: (moderatorPage, fullName) => join(moderatorPage, meetingId, moderatorPassword, fullName),
     end: async () => {
       await assertApiSuccess(apiUrl('end', {
         meetingID: meetingId,
@@ -66,6 +72,13 @@ export const createAndJoinMeeting = async (page: Page): Promise<MeetingSession> 
       }), 'end');
     },
   };
+};
+
+export const uploadPresentation = async (page: Page, fixture: string): Promise<void> => {
+  await page.locator('button[data-test="mediaAreaButton"]').click();
+  await page.locator('div[data-test="managePresentations"]').click();
+  await page.locator('div#upload-modal input[type="file"]').setInputFiles(fixture);
+  await page.locator('button[data-test="sharePresentationButton"]').click({ timeout: 90_000 });
 };
 
 export const openSpeakerNotesPanel = async (page: Page): Promise<void> => {

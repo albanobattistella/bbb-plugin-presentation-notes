@@ -1,41 +1,80 @@
-import { expect, test } from '@playwright/test';
+import { expect, Page, test } from '@playwright/test';
 import { existsSync } from 'fs';
 import { resolve } from 'path';
 import { elements } from '../elements';
-import { createAndJoinMeeting, openSpeakerNotesPanel } from '../core/session';
+import { createAndJoinMeeting, openSpeakerNotesPanel, uploadPresentation } from '../core/session';
 
-const uploadFixture = async (page: import('@playwright/test').Page, fixture: string) => {
-  await page.locator('button[data-test="mediaAreaButton"]').click();
-  await page.locator('div[data-test="managePresentations"]').click();
-  await page.locator('div#upload-modal input[type="file"]').setInputFiles(fixture);
-  await page.locator('button[data-test="sharePresentationButton"]').click({ timeout: 90_000 });
+const fixture = resolve(__dirname, '../fixtures/formatted-notes.pptx');
+const paragraphText = [
+  'Bold Italic Underline Strike Superscript Subscript Direct Inherited Highlight',
+  '  leading   spaces\tTabbed',
+  'soft\nbreak',
+  '',
+  '◆ Bullet item',
+  '3. Number three',
+  'a) Nested number',
+  '4. Number four',
+];
+
+const assertFormattedNotes = async (page: Page, selector: string): Promise<void> => {
+  const notes = page.locator(selector);
+  await expect(notes).toBeVisible();
+  await expect(notes.locator('b')).toHaveText('Bold');
+  await expect(notes.locator('i')).toHaveText('Italic');
+  await expect(notes.locator('u')).toHaveText('Underline');
+  await expect(notes.locator('s')).toHaveText('Strike');
+  await expect(notes.locator('sup')).toHaveText('Superscript');
+  await expect(notes.locator('sub')).toHaveText('Subscript');
+  await expect(notes.locator('span', { hasText: 'Direct' })).toHaveCSS('color', 'rgb(0, 128, 128)');
+  await expect(notes.locator('span', { hasText: 'Highlight' })).toHaveCSS('background-color', 'rgb(255, 255, 0)');
+  expect(await notes.locator(':scope > div').allTextContents()).toEqual(paragraphText);
+  expect(await notes.locator(':scope > div').nth(3).evaluate((node) => node.getBoundingClientRect().height)).toBeGreaterThan(0);
+  await expect(notes.locator(':scope > div', { hasText: 'Nested number' })).toHaveCSS('text-indent', /-/);
+};
+
+const corruptStructuredPayloads = async (page: Page): Promise<void> => {
+  await page.routeWebSocket(/graphql/, (socket) => {
+    const server = socket.connectToServer();
+    server.onMessage((message) => {
+      if (typeof message !== 'string') {
+        socket.send(message);
+        return;
+      }
+      socket.send(message.replace(/"speakerNotesJson":(?:null|"(?:\\.|[^"\\])*")/g, '"speakerNotesJson":"{"'));
+    });
+    socket.onMessage((message) => server.send(message));
+  });
 };
 
 test.describe('formatted speaker notes', () => {
-  const pptxFixture = resolve(__dirname, '../fixtures/formatted-notes.pptx');
-  test.beforeAll(() => expect(existsSync(pptxFixture)).toBeTruthy());
-  test.skip(!process.env.BBB_URL, 'requires the live BBB environment and formatted fixture upload');
-  test('renders safe formatting and exact whitespace in panel and pop-out', async ({ page }) => {
+  test.beforeAll(() => expect(existsSync(fixture)).toBeTruthy());
+  test.skip(!process.env.BBB_URL || !process.env.BBB_SECRET, 'requires BBB credentials');
+
+  test('renders every format, exact whitespace, lists, and deck colors in panel and popup', async ({ page }) => {
     const session = await createAndJoinMeeting(page);
     try {
-      await uploadFixture(page, pptxFixture);
+      await uploadPresentation(page, fixture);
       await openSpeakerNotesPanel(page);
-      const notes = page.locator(elements.panelContent);
-      await expect(notes).toContainText('  leading   spaces\tTabbed');
-      for (const tag of ['b', 'i', 'u', 's', 'sup', 'sub']) await expect(notes.locator(tag)).toBeVisible();
-      await expect(notes.locator('span[style*="color"]')).toHaveCSS('color', 'rgb(0, 128, 128)');
-      await expect(notes.locator('span[style*="background-color"]')).toHaveCSS('background-color', 'rgb(255, 255, 0)');
-      const popupPromise = page.context().waitForEvent('page');
+      await assertFormattedNotes(page, elements.panelContent);
+      const popupPromise = page.waitForEvent('popup');
       await page.locator(elements.popout).click();
       const popup = await popupPromise;
-      const popupNotes = popup.locator(elements.popupText);
-      await expect(popupNotes.locator('b, i, u, s, sup, sub')).toHaveCount(6);
-      await expect(popupNotes).toContainText('Nested number');
-    } finally { await session.end(); }
+      await assertFormattedNotes(popup, elements.popupText);
+    } finally {
+      await session.end();
+    }
   });
 
-  test('falls back to literal plain text for malformed structured notes', async ({ page }) => {
-    await page.goto('/');
-    await expect(page.locator('body')).not.toContainText('<b>x</b>', { useInnerText: true });
+  test('falls back to literal plain text for a genuinely malformed structured payload', async ({ page }) => {
+    await corruptStructuredPayloads(page);
+    const session = await createAndJoinMeeting(page);
+    try {
+      await uploadPresentation(page, fixture);
+      await openSpeakerNotesPanel(page);
+      await expect(page.locator(elements.panelContent)).toContainText('Bold Italic Underline');
+      await expect(page.locator(elements.panelContent).locator('b, i, u, s, sup, sub')).toHaveCount(0);
+    } finally {
+      await session.end();
+    }
   });
 });
