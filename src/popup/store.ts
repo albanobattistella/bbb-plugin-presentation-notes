@@ -33,7 +33,7 @@ export const subscribe = (listener: () => void): (() => void) => {
 
 export const getSnapshot = (): PopupState => state;
 
-export const openOrFocus = (title: string): void => {
+export const openOrFocus = (title: string, width = 520): void => {
   if (state.window && !state.window.closed) {
     state.window.focus();
     return;
@@ -43,7 +43,7 @@ export const openOrFocus = (title: string): void => {
   const popup = window.open(
     '',
     'presentation-notes-popup',
-    'popup,width=520,height=700,resizable=yes,scrollbars=yes',
+    `popup,width=${Math.max(320, Math.round(width))},height=160,resizable=yes,scrollbars=yes`,
   );
 
   if (!popup) {

@@ -15,6 +15,8 @@ import {
 import NotesRenderer from '../notes-renderer/component';
 import Settings from '../settings/component';
 import { IconButton } from '../speaker-notes-panel/styles';
+import { FitController, fittedOuterHeight } from './fit';
+import { getSnapshot as getSettingsSnapshot, subscribe as subscribeToSettings } from '../settings/store';
 import {
   CurrentPageData,
   Messages,
@@ -37,6 +39,21 @@ const PopupContent: React.FC<PopupContentProps> = ({ messages, pluginApi }) => {
   const currentPageResult = useSubscription<CurrentPageData>(CURRENT_PAGE_SUBSCRIPTION);
   const currentPage = currentPageResult.data?.pres_page_curr?.[0];
   const note = notesResult.data?.pres_page_speakerNotes?.[0];
+  const settings = React.useSyncExternalStore(subscribeToSettings, getSettingsSnapshot);
+  const fitController = React.useRef(new FitController());
+
+  React.useEffect(() => {
+    const onResize = () => fitController.current.onResize(window.outerWidth, window.outerHeight);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  React.useLayoutEffect(() => {
+    if (!fitController.current.shouldFit()) return;
+    const target = fittedOuterHeight(document.documentElement.scrollHeight, window.outerHeight - window.innerHeight, window.screen.availHeight);
+    fitController.current.record(window.outerWidth, target);
+    try { window.resizeTo(window.outerWidth, target); } catch { /* Browsers may deny scripted resizing. */ }
+  }, [currentPage?.pageId, note?.speakerNotes, note?.speakerNotesJson, settings]);
 
   const renderContent = () => {
     if (currentPageResult.loading || notesResult.loading) {

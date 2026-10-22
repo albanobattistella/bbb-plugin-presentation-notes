@@ -66,6 +66,7 @@ const SpeakerNotesPanel: React.FC<SpeakerNotesPanelProps> = ({
   messages,
   pluginApi,
 }) => {
+  const panelRef = React.useRef<HTMLElement>(null);
   const [showSettings, setShowSettings] = React.useState(false);
   const popup = React.useSyncExternalStore(subscribeToPopup, getPopupSnapshot);
   const useSubscription = pluginApi.useCustomSubscription!;
@@ -132,14 +133,14 @@ const SpeakerNotesPanel: React.FC<SpeakerNotesPanelProps> = ({
   const nextDisabled = !isPresenter || !nextPage || mutationLoading;
 
   return (
-    <Panel data-test="speaker-notes-panel">
+    <Panel data-test="speaker-notes-panel" ref={panelRef}>
       <Header>
         <HeaderActions data-test="speaker-notes-header-actions">
           <IconButton aria-label="Reading settings" data-test="speaker-notes-settings-button" onClick={() => setShowSettings((value) => !value)} title="Reading settings" type="button"><i className="icon-bbb-settings" aria-hidden="true" /></IconButton>
           <IconButton
             aria-label={message(messages, 'popOut', 'Pop out speaker notes')}
             data-test="speaker-notes-popout"
-            onClick={() => openOrFocus(message(messages, 'popupTitle', 'Speaker notes'))}
+            onClick={() => openOrFocus(message(messages, 'popupTitle', 'Speaker notes'), panelRef.current?.getBoundingClientRect().width)}
             title={message(messages, 'popOut', 'Pop out speaker notes')}
             type="button"
           >
