@@ -81,7 +81,11 @@ const PopupContent: React.FC<PopupContentProps> = ({ messages, pluginApi, popupW
 
   return (
     <PopupPanel $background={background} $color={color} data-test="speaker-notes-popup">
-      <IconButton aria-label="Reading settings" data-test="speaker-notes-popup-settings-button" onClick={() => setShowSettings((value) => !value)} title="Reading settings" type="button"><i className="icon-bbb-settings" aria-hidden="true" /></IconButton>
+      <IconButton aria-label="Reading settings" data-test="speaker-notes-popup-settings-button" onClick={() => setShowSettings((value) => !value)} title="Reading settings" type="button">
+        <svg aria-hidden="true" data-test="speaker-notes-popup-settings-icon" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+          <path d="M19.14 12.94a7.7 7.7 0 0 0 .05-.94 7.7 7.7 0 0 0-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.3 7.3 0 0 0-1.62-.94L14.39 2.8a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.52c-.58.24-1.12.55-1.62.94L5.18 5.3a.5.5 0 0 0-.61.22L2.65 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.7 7.7 0 0 0-.05.94c0 .32.02.63.05.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .61.22l2.39-.96c.5.39 1.04.7 1.62.94l.36 2.52a.5.5 0 0 0 .5.42h3.84a.5.5 0 0 0 .5-.42l.36-2.52a7.3 7.3 0 0 0 1.62-.94l2.39.96a.5.5 0 0 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" />
+        </svg>
+      </IconButton>
       {showSettings && <Settings onClose={() => setShowSettings(false)} />}
       <Content>
         {currentPage && (

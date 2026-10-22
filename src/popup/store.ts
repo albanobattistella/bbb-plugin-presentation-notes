@@ -56,7 +56,7 @@ export const openOrFocus = (title: string, width = 520): void => {
   charset.setAttribute('charset', 'utf-8');
   const fonts = popup.document.createElement('link');
   fonts.rel = 'stylesheet';
-  fonts.href = new URL('stylesheets/fonts.css', window.location.origin).toString();
+  fonts.href = new URL('/html5client/stylesheets/fonts.css', window.location.origin).toString();
   popup.document.head.replaceChildren(charset, fonts);
   const root = popup.document.createElement('div');
   root.id = 'presentation-notes-popup-root';

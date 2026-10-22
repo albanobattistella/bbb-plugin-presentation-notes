@@ -49,13 +49,20 @@ test.describe('reading settings', () => {
       await uploadPresentation(page, fixture);
       await openSpeakerNotesPanel(page);
       await page.locator(elements.settingsButton).click();
-      await page.getByRole('button', { name: 'Monospace' }).click();
+      const panelMonospace = page.getByRole('button', { name: 'Monospace', exact: true });
+      expect(await panelMonospace.evaluate((button) => button.scrollWidth <= button.clientWidth)).toBe(true);
+      await panelMonospace.click();
+      expect(await panelMonospace.evaluate((button) => button.scrollWidth <= button.clientWidth)).toBe(true);
       await page.getByLabel('Font size').fill('30');
       await page.getByLabel('Automatic').uncheck();
       await page.getByLabel('Text color').fill('#123456');
       await expect(page.locator(elements.panelContent)).toHaveCSS('font-family', /Courier/);
       await expect(page.locator(elements.panelContent)).toHaveCSS('color', 'rgb(18, 52, 86)');
       const popup = await openPopup(page);
+      await expect.poll(() => popup.evaluate(async () => {
+        await document.fonts.ready;
+        return [...document.fonts].some((font) => font.family.includes('Source Sans Pro') && font.status === 'loaded');
+      })).toBe(true);
       await expect(popup.locator(elements.popupText)).toHaveCSS('font-family', /Courier/);
       await expect(popup.locator(elements.popupText)).toHaveCSS('font-size', '30px');
       await expect(popup.locator(elements.popupText)).toHaveCSS('color', 'rgb(18, 52, 86)');
@@ -63,7 +70,11 @@ test.describe('reading settings', () => {
       const popupForm = popup.locator('[data-test="speaker-notes-settings"]');
       await expect(popupForm).toHaveCSS('font-family', /Source Sans Pro/);
       await expect(popupForm.getByText('Reading settings')).toHaveCSS('color', 'rgb(31, 41, 55)');
+      await expect(popup.locator('[data-test="speaker-notes-popup-settings-icon"]')).toBeVisible();
+      const monospace = popupForm.getByRole('button', { name: 'Monospace', exact: true });
+      expect(await monospace.evaluate((button) => button.scrollWidth <= button.clientWidth)).toBe(true);
       await popup.getByRole('button', { name: 'Reset to defaults' }).click();
+      expect(await monospace.evaluate((button) => button.scrollWidth <= button.clientWidth)).toBe(true);
       await expect(popup.locator(elements.popupText)).toHaveCSS('font-size', '14px');
       await expect(popup.locator(elements.popupText)).toHaveCSS('color', 'rgb(31, 41, 55)');
       expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bbb-plugin-presentation-notes.settings.v1') || 'null'))).toEqual({
