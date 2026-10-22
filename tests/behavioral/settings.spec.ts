@@ -27,6 +27,10 @@ test.describe('reading settings', () => {
       await page.getByLabel('Font size').fill('24');
       await page.getByLabel('Automatic').uncheck();
       await page.getByLabel('Text color').fill('#123456');
+      const panelForm = page.locator('[data-test="speaker-notes-settings"]');
+      await expect(panelForm).toHaveCSS('font-family', /Source Sans Pro/);
+      expect(await page.locator(elements.panel).evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+      expect(await page.getByLabel('Font size').evaluate((element) => element.getBoundingClientRect().right <= element.closest('[data-test="speaker-notes-panel"]')!.getBoundingClientRect().right)).toBe(true);
       await session.joinModerator(page, 'Rejoined Moderator');
       await openSpeakerNotesPanel(page);
       await expect(page.locator(elements.panelContent)).toHaveCSS('font-family', /Georgia/);
@@ -56,6 +60,9 @@ test.describe('reading settings', () => {
       await expect(popup.locator(elements.popupText)).toHaveCSS('font-size', '30px');
       await expect(popup.locator(elements.popupText)).toHaveCSS('color', 'rgb(18, 52, 86)');
       await popup.locator(elements.popupSettingsButton).click();
+      const popupForm = popup.locator('[data-test="speaker-notes-settings"]');
+      await expect(popupForm).toHaveCSS('font-family', /Source Sans Pro/);
+      await expect(popupForm.getByText('Reading settings')).toHaveCSS('color', 'rgb(31, 41, 55)');
       await popup.getByRole('button', { name: 'Reset to defaults' }).click();
       await expect(popup.locator(elements.popupText)).toHaveCSS('font-size', '14px');
       await expect(popup.locator(elements.popupText)).toHaveCSS('color', 'rgb(31, 41, 55)');
