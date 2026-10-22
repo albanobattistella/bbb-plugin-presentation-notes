@@ -4,13 +4,13 @@ import { FontFamily, getSnapshot, resetSettings, setSettings, subscribe } from '
 import { useTheme } from '../theme/useTheme';
 
 const Form = styled.div<{ $dark: boolean }>`box-sizing: border-box; color: ${({ $dark }) => $dark ? '#f5f5f5' : '#1f2937'}; display: grid; font-family: "Source Sans Pro", Arial, sans-serif; font-size: 14px; gap: 8px; padding: 12px; width: 100%;`;
-const Row = styled.label`align-items: center; display: grid; gap: 6px; grid-template-columns: 64px minmax(0, 1fr); min-width: 0;`;
+const Row = styled.label`align-items: center; display: grid; gap: 4px; grid-template-columns: 60px minmax(0, 1fr); min-width: 0;`;
 const Choices = styled.div`display: flex; flex-wrap: wrap; gap: 5px;`;
-const FamilyChoices = styled(Choices)`display: grid; grid-template-columns: repeat(2, minmax(82px, 1fr));`;
+const FamilyChoices = styled(Choices)`display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0;`;
 const RangeControl = styled.span`align-items: center; display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr) auto; min-width: 0;
   input { margin: 0; min-width: 0; width: 100%; }
 `;
-const Button = styled.button<{ $selected?: boolean }>`background: ${({ $selected }) => $selected ? '#1d4ed8' : 'rgba(127, 127, 127, 0.18)'}; border: 0; border-radius: 4px; color: ${({ $selected }) => $selected ? '#fff' : 'inherit'}; cursor: pointer; padding: 6px 8px; white-space: nowrap;`;
+const Button = styled.button<{ $selected?: boolean }>`background: ${({ $selected }) => $selected ? '#1d4ed8' : 'rgba(127, 127, 127, 0.18)'}; border: 0; border-radius: 4px; color: ${({ $selected }) => $selected ? '#fff' : 'inherit'}; cursor: pointer; font: inherit; min-width: 0; padding: 6px 5px; white-space: nowrap;`;
 interface SettingsProps { onClose: () => void }
 const Settings: React.FC<SettingsProps> = ({ onClose }) => {
   const settings = React.useSyncExternalStore(subscribe, getSnapshot);

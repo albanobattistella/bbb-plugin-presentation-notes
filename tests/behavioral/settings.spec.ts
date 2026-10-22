@@ -50,7 +50,15 @@ test.describe('reading settings', () => {
       await openSpeakerNotesPanel(page);
       await page.locator(elements.settingsButton).click();
       const panelMonospace = page.getByRole('button', { name: 'Monospace', exact: true });
-      expect(await panelMonospace.evaluate((button) => button.scrollWidth <= button.clientWidth)).toBe(true);
+      const panelForm = page.locator('[data-test="speaker-notes-settings"]');
+      expect(await panelForm.evaluate((form) => {
+        const panel = form.closest('[data-test="speaker-notes-panel"]')!;
+        const panelBox = panel.getBoundingClientRect();
+        return panel.scrollWidth <= panel.clientWidth && [...form.querySelectorAll('button')].every((button) => {
+          const box = button.getBoundingClientRect();
+          return box.left >= panelBox.left && box.right <= panelBox.right;
+        });
+      })).toBe(true);
       await panelMonospace.click();
       expect(await panelMonospace.evaluate((button) => button.scrollWidth <= button.clientWidth)).toBe(true);
       await page.getByLabel('Font size').fill('30');
@@ -66,9 +74,13 @@ test.describe('reading settings', () => {
       await expect(popup.locator(elements.popupText)).toHaveCSS('font-family', /Courier/);
       await expect(popup.locator(elements.popupText)).toHaveCSS('font-size', '30px');
       await expect(popup.locator(elements.popupText)).toHaveCSS('color', 'rgb(18, 52, 86)');
+      await expect(popup.locator(elements.popupSettingsButton)).toHaveCSS('color', 'rgb(31, 41, 55)');
       await popup.locator(elements.popupSettingsButton).click();
       const popupForm = popup.locator('[data-test="speaker-notes-settings"]');
       await expect(popupForm).toHaveCSS('font-family', /Source Sans Pro/);
+      for (const button of await popupForm.getByRole('button').all()) {
+        await expect(button).toHaveCSS('font-family', /Source Sans Pro/);
+      }
       await expect(popupForm.getByText('Reading settings')).toHaveCSS('color', 'rgb(31, 41, 55)');
       await expect(popup.locator('[data-test="speaker-notes-popup-settings-icon"]')).toBeVisible();
       const monospace = popupForm.getByRole('button', { name: 'Monospace', exact: true });
@@ -77,6 +89,7 @@ test.describe('reading settings', () => {
       expect(await monospace.evaluate((button) => button.scrollWidth <= button.clientWidth)).toBe(true);
       await expect(popup.locator(elements.popupText)).toHaveCSS('font-size', '14px');
       await expect(popup.locator(elements.popupText)).toHaveCSS('color', 'rgb(31, 41, 55)');
+      await expect(popup.locator(elements.popupSettingsButton)).toHaveCSS('color', 'rgb(31, 41, 55)');
       expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bbb-plugin-presentation-notes.settings.v1') || 'null'))).toEqual({
         version: 1,
         family: 'default',
