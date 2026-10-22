@@ -88,7 +88,16 @@ test.describe('speaker notes pop-out sizing', () => {
       await popup.close();
       await page.waitForTimeout(600);
       const reopened = await openPopup(page);
-      await expect.poll(() => reopened.evaluate(() => outerWidth)).not.toBe(700);
+      await expect.poll(() => reopened.evaluate(() => outerHeight)).not.toBe(500);
+      await expect.poll(() => reopened.evaluate(() => {
+        const contentHeight = document.getElementById('presentation-notes-popup-root')?.scrollHeight || 0;
+        const chromeHeight = Math.max(0, outerHeight - innerHeight);
+        const fittedHeight = Math.min(
+          Math.floor(screen.availHeight * 0.7),
+          Math.max(160, Math.ceil(contentHeight + chromeHeight)),
+        );
+        return Math.abs(outerHeight - fittedHeight);
+      })).toBeLessThanOrEqual(8);
     } finally { await session.end(); }
   });
 });

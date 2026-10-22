@@ -44,13 +44,31 @@ test.describe('reading settings', () => {
     try {
       await uploadPresentation(page, fixture);
       await openSpeakerNotesPanel(page);
-      const popup = await openPopup(page);
       await page.locator(elements.settingsButton).click();
       await page.getByRole('button', { name: 'Monospace' }).click();
       await page.getByLabel('Font size').fill('30');
+      await page.getByLabel('Automatic').uncheck();
+      await page.getByLabel('Text color').fill('#123456');
       await expect(page.locator(elements.panelContent)).toHaveCSS('font-family', /Courier/);
+      await expect(page.locator(elements.panelContent)).toHaveCSS('color', 'rgb(18, 52, 86)');
+      const popup = await openPopup(page);
       await expect(popup.locator(elements.popupText)).toHaveCSS('font-family', /Courier/);
       await expect(popup.locator(elements.popupText)).toHaveCSS('font-size', '30px');
+      await expect(popup.locator(elements.popupText)).toHaveCSS('color', 'rgb(18, 52, 86)');
+      await popup.locator(elements.popupSettingsButton).click();
+      await popup.getByRole('button', { name: 'Reset to defaults' }).click();
+      await expect(popup.locator(elements.popupText)).toHaveCSS('font-size', '14px');
+      await expect(popup.locator(elements.popupText)).toHaveCSS('color', 'rgb(31, 41, 55)');
+      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bbb-plugin-presentation-notes.settings.v1') || 'null'))).toEqual({
+        version: 1,
+        family: 'default',
+        size: 14,
+        color: 'auto',
+      });
+      await popup.close();
+      await expect(page.locator(elements.panelContent)).toBeVisible();
+      await expect(page.locator(elements.panelContent)).toHaveCSS('font-size', '14px');
+      await expect(page.locator(elements.panelContent)).toHaveCSS('color', 'rgb(31, 41, 55)');
     } finally { await session.end(); }
   });
 

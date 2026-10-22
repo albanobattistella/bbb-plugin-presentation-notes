@@ -1,8 +1,9 @@
 import { expect, Page, test } from '@playwright/test';
 import { existsSync } from 'fs';
 import { resolve } from 'path';
-import { elements } from '../elements';
+import { corruptObjectSpeakerNotesPayload } from '../core/corrupt-speaker-notes';
 import { createAndJoinMeeting, openSpeakerNotesPanel, uploadPresentation } from '../core/session';
+import { elements } from '../elements';
 
 const fixture = resolve(__dirname, '../fixtures/formatted-notes.pptx');
 const paragraphText = [
@@ -32,7 +33,7 @@ const assertFormattedNotes = async (page: Page, selector: string): Promise<void>
   await expect(notes.locator(':scope > div', { hasText: 'Nested number' })).toHaveCSS('text-indent', /-/);
 };
 
-const corruptStructuredPayloads = async (page: Page): Promise<void> => {
+const corruptStructuredPayloads = async (page: Page, onTransform: (count: number) => void): Promise<void> => {
   await page.routeWebSocket(/graphql/, (socket) => {
     const server = socket.connectToServer();
     server.onMessage((message) => {
@@ -40,7 +41,9 @@ const corruptStructuredPayloads = async (page: Page): Promise<void> => {
         socket.send(message);
         return;
       }
-      socket.send(message.replace(/"speakerNotesJson":(?:null|"(?:\\.|[^"\\])*")/g, '"speakerNotesJson":"{"'));
+      const result = corruptObjectSpeakerNotesPayload(message);
+      onTransform(result.transformed);
+      socket.send(result.message);
     });
     socket.onMessage((message) => server.send(message));
   });
@@ -66,13 +69,20 @@ test.describe('formatted speaker notes', () => {
   });
 
   test('falls back to literal plain text for a genuinely malformed structured payload', async ({ page }) => {
-    await corruptStructuredPayloads(page);
+    let transformed = 0;
+    await corruptStructuredPayloads(page, (count) => { transformed += count; });
     const session = await createAndJoinMeeting(page);
     try {
       await uploadPresentation(page, fixture);
       await openSpeakerNotesPanel(page);
+      await expect.poll(() => transformed).toBeGreaterThan(0);
       await expect(page.locator(elements.panelContent)).toContainText('Bold Italic Underline');
       await expect(page.locator(elements.panelContent).locator('b, i, u, s, sup, sub')).toHaveCount(0);
+      const popupPromise = page.waitForEvent('popup');
+      await page.locator(elements.popout).click();
+      const popup = await popupPromise;
+      await expect(popup.locator(elements.popupText)).toContainText('Bold Italic Underline');
+      await expect(popup.locator(elements.popupText).locator('b, i, u, s, sup, sub')).toHaveCount(0);
     } finally {
       await session.end();
     }
