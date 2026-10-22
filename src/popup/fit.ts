@@ -1,10 +1,15 @@
 export const MIN_HEIGHT = 160;
-export const FIT_RATIO = 0.7;
+export const MIN_WIDTH = 320;
+export const WIDTH_RATIO = 0.4;
 export const RESIZE_TOLERANCE = 6;
 export const OWN_RESIZE_WINDOW_MS = 500;
 
+export const fittedOuterWidth = (contentWidth: number, chromeWidth: number, availableWidth: number): number => (
+  Math.min(Math.floor(availableWidth * WIDTH_RATIO), Math.max(MIN_WIDTH, Math.ceil(contentWidth + Math.max(0, chromeWidth))))
+);
+
 export const fittedOuterHeight = (contentHeight: number, chromeHeight: number, availableHeight: number): number => (
-  Math.min(Math.floor(availableHeight * FIT_RATIO), Math.max(MIN_HEIGHT, Math.ceil(contentHeight + Math.max(0, chromeHeight))))
+  Math.min(availableHeight, Math.max(MIN_HEIGHT, Math.ceil(contentHeight + Math.max(0, chromeHeight))))
 );
 
 export interface ExpectedResize { width: number; height: number; until: number }
@@ -26,25 +31,52 @@ export class FitController {
 export interface PopupWindowLike {
   outerWidth: number;
   outerHeight: number;
+  innerWidth: number;
   innerHeight: number;
-  screen: { availHeight: number };
+  screen: { availWidth: number; availHeight: number };
+  opener?: { screen: { availWidth: number; availHeight: number } } | null;
   document: {
     documentElement: { scrollHeight: number };
-    getElementById?(id: string): { scrollHeight: number } | null;
+    getElementById?(id: string): {
+      scrollWidth: number;
+      scrollHeight: number;
+      style: { width: string; height: string };
+      querySelector?(selector: string): { clientHeight: number; scrollHeight: number } | null;
+    } | null;
   };
   resizeTo(width: number, height: number): void;
 }
 
-export const fitPopupWindow = (popup: PopupWindowLike, controller: FitController): number | null => {
+export interface FittedPopupSize { width: number; height: number }
+
+export const fitPopupWindow = (popup: PopupWindowLike, controller: FitController): FittedPopupSize | null => {
   if (!controller.shouldFit()) return null;
-  const contentHeight = popup.document.getElementById?.('presentation-notes-popup-root')?.scrollHeight
-    ?? popup.document.documentElement.scrollHeight;
+  const root = popup.document.getElementById?.('presentation-notes-popup-root');
+  const availableScreen = popup.opener?.screen ?? popup.screen;
+  const chromeWidth = Math.max(0, popup.outerWidth - popup.innerWidth);
+  let contentHeight = popup.document.documentElement.scrollHeight;
+  let contentWidth = popup.innerWidth;
+  if (root) {
+    const previousWidth = root.style.width;
+    root.style.height = 'auto';
+    root.style.width = 'max-content';
+    contentWidth = root.scrollWidth;
+    const width = fittedOuterWidth(contentWidth, chromeWidth, availableScreen.availWidth);
+    root.style.width = `${Math.max(0, width - chromeWidth)}px`;
+    const scrollingContent = root.querySelector?.('[data-test="speaker-notes-popup-content"]');
+    contentHeight = scrollingContent
+      ? scrollingContent.scrollHeight + Math.max(0, root.scrollHeight - scrollingContent.clientHeight)
+      : root.scrollHeight;
+    root.style.width = previousWidth;
+    root.style.height = '100vh';
+  }
+  const width = fittedOuterWidth(contentWidth, chromeWidth, availableScreen.availWidth);
   const height = fittedOuterHeight(
     contentHeight,
     popup.outerHeight - popup.innerHeight,
-    popup.screen.availHeight,
+    availableScreen.availHeight,
   );
-  controller.record(popup.outerWidth, height);
-  try { popup.resizeTo(popup.outerWidth, height); } catch { /* Scripted resizing may be denied. */ }
-  return height;
+  controller.record(width, height);
+  try { popup.resizeTo(width, height); } catch { /* Scripted resizing may be denied. */ }
+  return { width, height };
 };

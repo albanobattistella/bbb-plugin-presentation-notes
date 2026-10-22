@@ -1,10 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { FitController, fitPopupWindow, fittedOuterHeight, MIN_HEIGHT, PopupWindowLike } from '../../src/popup/fit';
+import { FitController, fitPopupWindow, fittedOuterHeight, fittedOuterWidth, MIN_HEIGHT, MIN_WIDTH, PopupWindowLike } from '../../src/popup/fit';
 
-test('clamps fitted height at minimum, content height, and screen cap', () => {
+test('clamps fitted size at its minimums, content size, and screen caps', () => {
+  expect(fittedOuterWidth(20, 20, 1000)).toBe(MIN_WIDTH);
+  expect(fittedOuterWidth(350, 20, 1000)).toBe(370);
+  expect(fittedOuterWidth(900, 20, 1000)).toBe(400);
   expect(fittedOuterHeight(20, 30, 1000)).toBe(MIN_HEIGHT);
   expect(fittedOuterHeight(300, 40, 1000)).toBe(340);
-  expect(fittedOuterHeight(900, 40, 1000)).toBe(700);
+  expect(fittedOuterHeight(1100, 40, 1000)).toBe(1000);
 });
 test('distinguishes matching own resizes from user resizes', () => {
   const own = new FitController(); own.record(500, 300, 1000);
@@ -16,14 +19,14 @@ test('fits only the popup and permanently stops after a manual popup resize', ()
   const openerCalls: number[][] = [];
   const popupCalls: number[][] = [];
   const popup: PopupWindowLike = {
-    outerWidth: 500, outerHeight: 200, innerHeight: 170,
-    screen: { availHeight: 1000 }, document: { documentElement: { scrollHeight: 300 } },
+    outerWidth: 500, outerHeight: 200, innerWidth: 480, innerHeight: 170,
+    screen: { availWidth: 1200, availHeight: 1000 }, document: { documentElement: { scrollHeight: 300 } },
     resizeTo: (width, height) => popupCalls.push([width, height]),
   };
   const opener = { resizeTo: (...values: number[]) => openerCalls.push(values) };
   const controller = new FitController();
-  expect(fitPopupWindow(popup, controller)).toBe(330);
-  expect(popupCalls).toEqual([[500, 330]]);
+  expect(fitPopupWindow(popup, controller)).toEqual({ width: 480, height: 330 });
+  expect(popupCalls).toEqual([[480, 330]]);
   expect(openerCalls).toEqual([]);
   controller.onResize(640, 480, Date.now() + 1000);
   expect(fitPopupWindow(popup, controller)).toBeNull();
@@ -32,28 +35,37 @@ test('fits only the popup and permanently stops after a manual popup resize', ()
 });
 test('tolerates resizeTo being ignored', () => {
   const popup: PopupWindowLike = {
-    outerWidth: 500, outerHeight: 200, innerHeight: 170,
-    screen: { availHeight: 1000 }, document: { documentElement: { scrollHeight: 900 } },
+    outerWidth: 500, outerHeight: 200, innerWidth: 480, innerHeight: 170,
+    screen: { availWidth: 1200, availHeight: 1000 }, document: { documentElement: { scrollHeight: 900 } },
     resizeTo: () => undefined,
   };
   expect(() => fitPopupWindow(popup, new FitController())).not.toThrow();
 });
-test('measures natural popup content so a long window can shrink for a short slide', () => {
+test('measures natural content against the opener screen so long notes can later shrink', () => {
   let contentHeight = 900;
+  const style = { width: '', height: '' };
   const calls: number[][] = [];
   const popup: PopupWindowLike = {
-    outerWidth: 500, outerHeight: 700, innerHeight: 670,
-    screen: { availHeight: 1000 },
+    outerWidth: 500, outerHeight: 700, innerWidth: 480, innerHeight: 670,
+    screen: { availWidth: 1200, availHeight: 1000 },
+    opener: { screen: { availWidth: 1600, availHeight: 1200 } },
     document: {
       documentElement: { scrollHeight: 670 },
-      getElementById: () => ({ scrollHeight: contentHeight }),
+      getElementById: () => ({
+        scrollWidth: 600,
+        scrollHeight: 670,
+        style,
+        querySelector: () => ({ clientHeight: 600, scrollHeight: contentHeight }),
+      }),
     },
     resizeTo: (width, height) => calls.push([width, height]),
   };
   const controller = new FitController();
-  expect(fitPopupWindow(popup, controller)).toBe(700);
-  controller.onResize(500, 700);
+  expect(fitPopupWindow(popup, controller)).toEqual({ width: 620, height: 1000 });
+  controller.onResize(620, 1000);
   contentHeight = 100;
-  expect(fitPopupWindow(popup, controller)).toBe(MIN_HEIGHT);
-  expect(calls).toEqual([[500, 700], [500, MIN_HEIGHT]]);
+  expect(fitPopupWindow(popup, controller)).toEqual({ width: 620, height: 200 });
+  expect(calls).toEqual([[620, 1000], [620, 200]]);
+  expect(style.width).toBe('');
+  expect(style.height).toBe('100vh');
 });

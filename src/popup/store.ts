@@ -62,6 +62,7 @@ export const openOrFocus = (title: string, width = 520): void => {
   root.id = 'presentation-notes-popup-root';
   popup.document.body.replaceChildren(root);
   popup.document.body.style.margin = '0';
+  popup.document.body.style.overflow = 'hidden';
   closedPoll = window.setInterval(() => {
     if (popup.closed) markClosed();
   }, 500);

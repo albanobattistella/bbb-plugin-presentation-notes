@@ -92,7 +92,7 @@ const PopupContent: React.FC<PopupContentProps> = ({ messages, pluginApi, popupW
         </svg>
       </PopupSettingsButton>
       {showSettings && <Settings onClose={() => setShowSettings(false)} />}
-      <Content>
+      <Content data-test="speaker-notes-popup-content">
         {currentPage && (
           <SlideHeading data-test="speaker-notes-popup-slide-heading">
             {message(messages, 'slide', 'Slide')} {currentPage.num}

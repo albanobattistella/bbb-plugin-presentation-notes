@@ -69,10 +69,12 @@ export const StateMessage = styled.p`
 
 export const PopupPanel = styled.section<{ $background: string; $color: string }>`
   background: ${({ $background }) => $background};
+  box-sizing: border-box;
   color: ${({ $color }) => $color};
   display: flex;
   flex-direction: column;
   font-family: "Source Sans Pro", Arial, sans-serif;
+  height: 100%;
 `;
 
 export const PopOutMessage = styled.div`

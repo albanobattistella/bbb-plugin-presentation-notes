@@ -39,8 +39,9 @@ test.describe('speaker notes pop-out sizing', () => {
       await openSpeakerNotesPanel(page);
       await setFontSize(page, '48');
       const popup = await openPopup(page);
-      await expect.poll(() => popup.evaluate(() => outerHeight)).toBeLessThanOrEqual(await popup.evaluate(() => Math.floor(screen.availHeight * 0.7) + 8));
-      await expect.poll(() => popup.evaluate(() => document.documentElement.scrollHeight > innerHeight)).toBeTruthy();
+      await expect.poll(() => popup.evaluate(() => outerWidth)).toBeLessThanOrEqual(await popup.evaluate(() => Math.floor(opener.screen.availWidth * 0.4) + 8));
+      await expect.poll(() => popup.evaluate(() => outerHeight)).toBeLessThanOrEqual(await popup.evaluate(() => opener.screen.availHeight));
+      await expect.poll(() => popup.locator('[data-test="speaker-notes-popup-content"]').evaluate((content) => content.scrollHeight > content.clientHeight)).toBeTruthy();
       const longHeight = await popup.evaluate(() => outerHeight);
       await page.locator('button[data-test="nextSlide"]').click();
       await expect.poll(() => popup.evaluate(() => outerHeight)).toBeLessThan(longHeight);
@@ -90,10 +91,12 @@ test.describe('speaker notes pop-out sizing', () => {
       const reopened = await openPopup(page);
       await expect.poll(() => reopened.evaluate(() => outerHeight)).not.toBe(500);
       await expect.poll(() => reopened.evaluate(() => {
-        const contentHeight = document.getElementById('presentation-notes-popup-root')?.scrollHeight || 0;
+        const root = document.getElementById('presentation-notes-popup-root');
+        const content = document.querySelector('[data-test="speaker-notes-popup-content"]');
+        const contentHeight = (content?.scrollHeight || 0) + Math.max(0, (root?.scrollHeight || 0) - (content?.clientHeight || 0));
         const chromeHeight = Math.max(0, outerHeight - innerHeight);
         const fittedHeight = Math.min(
-          Math.floor(screen.availHeight * 0.7),
+          opener.screen.availHeight,
           Math.max(160, Math.ceil(contentHeight + chromeHeight)),
         );
         return Math.abs(outerHeight - fittedHeight);
