@@ -32,6 +32,7 @@ import {
   ThumbnailPlaceholder,
 } from './styles';
 import NotesRenderer from '../notes-renderer/component';
+import Settings from '../settings/component';
 import {
   CurrentPageData,
   Messages,
@@ -65,6 +66,7 @@ const SpeakerNotesPanel: React.FC<SpeakerNotesPanelProps> = ({
   messages,
   pluginApi,
 }) => {
+  const [showSettings, setShowSettings] = React.useState(false);
   const popup = React.useSyncExternalStore(subscribeToPopup, getPopupSnapshot);
   const useSubscription = pluginApi.useCustomSubscription!;
   const useMutation = pluginApi.useCustomMutation!;
@@ -133,6 +135,7 @@ const SpeakerNotesPanel: React.FC<SpeakerNotesPanelProps> = ({
     <Panel data-test="speaker-notes-panel">
       <Header>
         <HeaderActions data-test="speaker-notes-header-actions">
+          <IconButton aria-label="Reading settings" data-test="speaker-notes-settings-button" onClick={() => setShowSettings((value) => !value)} title="Reading settings" type="button"><i className="icon-bbb-settings" aria-hidden="true" /></IconButton>
           <IconButton
             aria-label={message(messages, 'popOut', 'Pop out speaker notes')}
             data-test="speaker-notes-popout"
@@ -145,6 +148,7 @@ const SpeakerNotesPanel: React.FC<SpeakerNotesPanelProps> = ({
         </HeaderActions>
       </Header>
       <Content>
+        {showSettings && <Settings onClose={() => setShowSettings(false)} />}
         {popup.status === 'open' ? (
           <PopOutMessage data-test="speaker-notes-in-another-window">
             <StateMessage>{message(messages, 'inAnotherWindow', 'Speaker notes are open in another window.')}</StateMessage>

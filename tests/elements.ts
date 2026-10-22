@@ -9,6 +9,10 @@ export const elements = {
   panel: '[data-test="speaker-notes-panel"]',
   panelContent: '[data-test="speaker-notes-text"], [data-test="speaker-notes-empty"], [data-test="speaker-notes-no-presentation"]',
   popout: '[data-test="speaker-notes-popout"]',
+  settings: '[data-test="speaker-notes-settings"]',
+  settingsButton: '[data-test="speaker-notes-settings-button"]',
+  popupSettingsButton: '[data-test="speaker-notes-popup-settings-button"]',
+  popupText: '[data-test="speaker-notes-popup-text"]',
   popupPanel: '[data-test="speaker-notes-popup"]',
   sidebarEntry: '[data-test="sidebar_button_speaker-notes-sidebar-button"]',
 };

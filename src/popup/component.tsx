@@ -13,6 +13,8 @@ import {
   StateMessage,
 } from '../speaker-notes-panel/styles';
 import NotesRenderer from '../notes-renderer/component';
+import Settings from '../settings/component';
+import { IconButton } from '../speaker-notes-panel/styles';
 import {
   CurrentPageData,
   Messages,
@@ -29,6 +31,7 @@ const message = (messages: Messages, key: string, fallback: string): string => (
 );
 
 const PopupContent: React.FC<PopupContentProps> = ({ messages, pluginApi }) => {
+  const [showSettings, setShowSettings] = React.useState(false);
   const useSubscription = pluginApi.useCustomSubscription!;
   const notesResult = useSubscription<SpeakerNotesData>(SPEAKER_NOTES_SUBSCRIPTION);
   const currentPageResult = useSubscription<CurrentPageData>(CURRENT_PAGE_SUBSCRIPTION);
@@ -53,6 +56,8 @@ const PopupContent: React.FC<PopupContentProps> = ({ messages, pluginApi }) => {
 
   return (
     <PopupPanel data-test="speaker-notes-popup">
+      <IconButton aria-label="Reading settings" data-test="speaker-notes-popup-settings-button" onClick={() => setShowSettings((value) => !value)} title="Reading settings" type="button"><i className="icon-bbb-settings" aria-hidden="true" /></IconButton>
+      {showSettings && <Settings onClose={() => setShowSettings(false)} />}
       <Content>
         {currentPage && (
           <SlideHeading data-test="speaker-notes-popup-slide-heading">
