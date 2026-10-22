@@ -1,6 +1,6 @@
 import * as React from 'react';
 import styled from 'styled-components';
-import { DEFAULT_SETTINGS, FontFamily, getSnapshot, resetSettings, setSettings, subscribe } from './store';
+import { FontFamily, getSnapshot, resetSettings, setSettings, subscribe } from './store';
 
 const Form = styled.div`display: grid; gap: 14px; padding: 16px;`;
 const Row = styled.label`align-items: center; display: grid; gap: 10px; grid-template-columns: 110px minmax(0, 1fr);`;
@@ -16,7 +16,6 @@ const Settings: React.FC<SettingsProps> = ({ onClose }) => {
     <Row><span>Size</span><span><input aria-label="Font size" max="48" min="10" onChange={(event) => setSettings({ ...settings, size: Number(event.target.value) })} type="range" value={settings.size} /> <output>{settings.size}px</output></span></Row>
     <Row><span>Color</span><span><input aria-label="Text color" disabled={settings.color === 'auto'} onChange={(event) => setSettings({ ...settings, color: event.target.value })} type="color" value={settings.color === 'auto' ? '#1f2937' : settings.color} /> <label><input checked={settings.color === 'auto'} onChange={(event) => setSettings({ ...settings, color: event.target.checked ? 'auto' : '#1f2937' })} type="checkbox" /> Automatic</label></span></Row>
     <Choices><Button onClick={resetSettings} type="button">Reset to defaults</Button><Button onClick={onClose} type="button">Close</Button></Choices>
-    <span hidden>{DEFAULT_SETTINGS.size}</span>
   </Form>;
 };
 export default Settings;

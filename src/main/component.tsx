@@ -89,7 +89,7 @@ function MainComponent(
 
   return createPortal(
     <StyleSheetManager target={popup.window.document.head}>
-      <PopupContent messages={messages} pluginApi={pluginApi} />
+      <PopupContent messages={messages} pluginApi={pluginApi} popupWindow={popup.window} />
     </StyleSheetManager>,
     popupRoot,
   );

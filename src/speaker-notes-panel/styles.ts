@@ -67,8 +67,9 @@ export const StateMessage = styled.p`
   margin: 0;
 `;
 
-export const PopupPanel = styled.section`
-  color: #1f2937;
+export const PopupPanel = styled.section<{ $background: string; $color: string }>`
+  background: ${({ $background }) => $background};
+  color: ${({ $color }) => $color};
   display: flex;
   flex-direction: column;
   min-height: 100vh;

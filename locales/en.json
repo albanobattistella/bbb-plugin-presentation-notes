@@ -15,12 +15,5 @@
   "popOutBlocked": "The browser blocked the pop-out window.",
   "inAnotherWindow": "Speaker notes are open in another window.",
   "bringBack": "Bring notes back",
-  "popupTitle": "Speaker notes",
-  "settings": "Reading settings",
-  "fontFamily": "Font family",
-  "fontSize": "Size",
-  "fontColor": "Color",
-  "automatic": "Automatic",
-  "reset": "Reset to defaults",
-  "close": "Close"
+  "popupTitle": "Speaker notes"
 }

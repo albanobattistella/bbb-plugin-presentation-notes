@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { DEFAULT_SETTINGS, readSettings, resetSettings, setSettings, STORAGE_KEY, validateSettings, writeSettings } from '../../src/settings/store';
+import { DEFAULT_SETTINGS, readSettings, resetSettings, setSettings, storageFromWindow, STORAGE_KEY, validateSettings, writeSettings } from '../../src/settings/store';
 
 const storage = (value: string | null = null) => ({ value, getItem: () => value, setItem(_key: string, next: string) { this.value = next; } });
 test('uses defaults for missing, malformed, or unknown versions', () => {
@@ -19,4 +19,10 @@ test('survives blocked storage and keeps in-memory updates', () => {
   setSettings({ family: 'serif', size: 20, color: '#123456' });
   resetSettings();
   expect(STORAGE_KEY).toContain('.v1');
+});
+test('survives a localStorage property getter throwing SecurityError', () => {
+  const blockedWindow = Object.defineProperty({}, 'localStorage', {
+    get() { throw new DOMException('blocked', 'SecurityError'); },
+  }) as { localStorage: Storage };
+  expect(storageFromWindow(blockedWindow)).toBeNull();
 });

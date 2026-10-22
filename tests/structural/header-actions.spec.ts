@@ -10,7 +10,7 @@ test('opens, focuses, and brings back the standard pop-out action', async ({ pag
 
     await expect(page.locator(elements.expand)).toHaveCount(0);
     const actions = page.locator(elements.headerActions);
-    await expect(actions.locator('button')).toHaveCount(1);
+    await expect(actions.locator('button')).toHaveCount(2);
 
     const popout = actions.locator(elements.popout);
     const icon = popout.locator('i.icon-bbb-popout_window');

@@ -22,3 +22,24 @@ export class FitController {
     this.userResized = true; return 'user';
   }
 }
+
+export interface PopupWindowLike {
+  outerWidth: number;
+  outerHeight: number;
+  innerHeight: number;
+  screen: { availHeight: number };
+  document: { documentElement: { scrollHeight: number } };
+  resizeTo(width: number, height: number): void;
+}
+
+export const fitPopupWindow = (popup: PopupWindowLike, controller: FitController): number | null => {
+  if (!controller.shouldFit()) return null;
+  const height = fittedOuterHeight(
+    popup.document.documentElement.scrollHeight,
+    popup.outerHeight - popup.innerHeight,
+    popup.screen.availHeight,
+  );
+  controller.record(popup.outerWidth, height);
+  try { popup.resizeTo(popup.outerWidth, height); } catch { /* Scripted resizing may be denied. */ }
+  return height;
+};

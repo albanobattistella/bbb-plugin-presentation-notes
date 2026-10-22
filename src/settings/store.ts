@@ -29,11 +29,22 @@ export const writeSettings = (storage: StorageLike, settings: ReadingSettings): 
   try { storage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, ...settings })); } catch { /* Keep in-memory settings when storage is blocked. */ }
 };
 
-let current = typeof window === 'undefined' ? { ...DEFAULT_SETTINGS } : readSettings(window.localStorage);
+export const storageFromWindow = (target: { localStorage: StorageLike } | undefined): StorageLike | null => {
+  if (!target) return null;
+  try { return target.localStorage; } catch { return null; }
+};
+const browserStorage = (): StorageLike | null => storageFromWindow(typeof window === 'undefined' ? undefined : window);
+const initialStorage = browserStorage();
+let current = initialStorage ? readSettings(initialStorage) : { ...DEFAULT_SETTINGS };
 const listeners = new Set<() => void>();
 export const subscribe = (listener: () => void): (() => void) => { listeners.add(listener); return () => listeners.delete(listener); };
 export const getSnapshot = (): ReadingSettings => current;
-export const setSettings = (settings: ReadingSettings): void => { current = validateSettings(settings); if (typeof window !== 'undefined') writeSettings(window.localStorage, current); listeners.forEach((listener) => listener()); };
+export const setSettings = (settings: ReadingSettings): void => {
+  current = validateSettings(settings);
+  const storage = browserStorage();
+  if (storage) writeSettings(storage, current);
+  listeners.forEach((listener) => listener());
+};
 export const resetSettings = (): void => setSettings({ ...DEFAULT_SETTINGS });
 
 export const FONT_STACKS: Record<FontFamily, string> = {

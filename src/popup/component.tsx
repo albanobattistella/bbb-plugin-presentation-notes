@@ -15,8 +15,9 @@ import {
 import NotesRenderer from '../notes-renderer/component';
 import Settings from '../settings/component';
 import { IconButton } from '../speaker-notes-panel/styles';
-import { FitController, fittedOuterHeight } from './fit';
+import { FitController, fitPopupWindow } from './fit';
 import { getSnapshot as getSettingsSnapshot, subscribe as subscribeToSettings } from '../settings/store';
+import { useTheme } from '../theme/useTheme';
 import {
   CurrentPageData,
   Messages,
@@ -26,13 +27,14 @@ import {
 interface PopupContentProps {
   messages: Messages;
   pluginApi: PluginApi;
+  popupWindow: Window;
 }
 
 const message = (messages: Messages, key: string, fallback: string): string => (
   messages[key] || fallback
 );
 
-const PopupContent: React.FC<PopupContentProps> = ({ messages, pluginApi }) => {
+const PopupContent: React.FC<PopupContentProps> = ({ messages, pluginApi, popupWindow }) => {
   const [showSettings, setShowSettings] = React.useState(false);
   const useSubscription = pluginApi.useCustomSubscription!;
   const notesResult = useSubscription<SpeakerNotesData>(SPEAKER_NOTES_SUBSCRIPTION);
@@ -40,20 +42,26 @@ const PopupContent: React.FC<PopupContentProps> = ({ messages, pluginApi }) => {
   const currentPage = currentPageResult.data?.pres_page_curr?.[0];
   const note = notesResult.data?.pres_page_speakerNotes?.[0];
   const settings = React.useSyncExternalStore(subscribeToSettings, getSettingsSnapshot);
+  const theme = useTheme();
   const fitController = React.useRef(new FitController());
+  const background = theme === 'dark' ? '#181a1b' : '#ffffff';
+  const color = settings.color === 'auto' ? (theme === 'dark' ? '#f5f5f5' : '#1f2937') : settings.color;
 
   React.useEffect(() => {
-    const onResize = () => fitController.current.onResize(window.outerWidth, window.outerHeight);
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
+    const onResize = () => fitController.current.onResize(popupWindow.outerWidth, popupWindow.outerHeight);
+    popupWindow.addEventListener('resize', onResize);
+    return () => popupWindow.removeEventListener('resize', onResize);
+  }, [popupWindow]);
 
   React.useLayoutEffect(() => {
-    if (!fitController.current.shouldFit()) return;
-    const target = fittedOuterHeight(document.documentElement.scrollHeight, window.outerHeight - window.innerHeight, window.screen.availHeight);
-    fitController.current.record(window.outerWidth, target);
-    try { window.resizeTo(window.outerWidth, target); } catch { /* Browsers may deny scripted resizing. */ }
-  }, [currentPage?.pageId, note?.speakerNotes, note?.speakerNotesJson, settings]);
+    fitPopupWindow(popupWindow, fitController.current);
+  }, [currentPage?.pageId, note?.speakerNotes, note?.speakerNotesJson, settings, popupWindow]);
+
+  React.useEffect(() => {
+    popupWindow.document.body.style.background = background;
+    popupWindow.document.body.style.color = color;
+    return undefined;
+  }, [background, color, popupWindow]);
 
   const renderContent = () => {
     if (currentPageResult.loading || notesResult.loading) {
@@ -72,7 +80,7 @@ const PopupContent: React.FC<PopupContentProps> = ({ messages, pluginApi }) => {
   };
 
   return (
-    <PopupPanel data-test="speaker-notes-popup">
+    <PopupPanel $background={background} $color={color} data-test="speaker-notes-popup">
       <IconButton aria-label="Reading settings" data-test="speaker-notes-popup-settings-button" onClick={() => setShowSettings((value) => !value)} title="Reading settings" type="button"><i className="icon-bbb-settings" aria-hidden="true" /></IconButton>
       {showSettings && <Settings onClose={() => setShowSettings(false)} />}
       <Content>
