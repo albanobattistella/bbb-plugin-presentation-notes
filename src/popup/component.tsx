@@ -16,7 +16,7 @@ import {
 import NotesRenderer from '../notes-renderer/component';
 import Settings from '../settings/component';
 import { IconButton } from '../speaker-notes-panel/styles';
-import { FitController, fitPopupWindow } from './fit';
+import { FitController, fitPopupWindow, isSettledWindowGeometry } from './fit';
 import { getSnapshot as getSettingsSnapshot, subscribe as subscribeToSettings } from '../settings/store';
 import { useTheme } from '../theme/useTheme';
 import {
@@ -53,7 +53,15 @@ const PopupContent: React.FC<PopupContentProps> = ({ messages, pluginApi, popupW
   const color = settings.color === 'auto' ? (theme === 'dark' ? '#f5f5f5' : '#1f2937') : settings.color;
 
   React.useEffect(() => {
-    const onResize = () => fitController.current.onResize(popupWindow.outerWidth, popupWindow.outerHeight);
+    const onResize = () => {
+      const result = fitController.current.onResize(
+        popupWindow.outerWidth,
+        popupWindow.outerHeight,
+        Date.now(),
+        isSettledWindowGeometry(popupWindow),
+      );
+      if (result === 'ready') fitPopupWindow(popupWindow, fitController.current);
+    };
     popupWindow.addEventListener('resize', onResize);
     return () => popupWindow.removeEventListener('resize', onResize);
   }, [popupWindow]);

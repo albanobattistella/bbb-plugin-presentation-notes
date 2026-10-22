@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { FitController, fitPopupWindow, fittedOuterHeight, fittedOuterWidth, MIN_HEIGHT, MIN_WIDTH, PopupWindowLike } from '../../src/popup/fit';
+import { FitController, fitPopupWindow, fittedOuterHeight, fittedOuterWidth, isSettledWindowGeometry, MIN_HEIGHT, MIN_WIDTH, PopupWindowLike } from '../../src/popup/fit';
 
 test('clamps fitted size at its minimums, content size, and screen caps', () => {
   expect(fittedOuterWidth(20, 20, 1000)).toBe(MIN_WIDTH);
@@ -14,6 +14,48 @@ test('distinguishes matching own resizes from user resizes', () => {
   expect(own.onResize(503, 297, 1200)).toBe('own'); expect(own.shouldFit()).toBeTruthy();
   const user = new FitController(); user.record(500, 300, 1000);
   expect(user.onResize(650, 450, 1600)).toBe('user'); expect(user.shouldFit()).toBeFalsy();
+});
+test('treats repeated matching events as one requested resize', () => {
+  const controller = new FitController();
+  controller.record(718, 1080, 1000);
+  expect(controller.onResize(718, 1080, 1100)).toBe('own');
+  expect(controller.onResize(718, 1080, 1280)).toBe('own');
+  expect(controller.shouldFit()).toBeTruthy();
+  expect(controller.onResize(600, 620, 1600)).toBe('user');
+  expect(controller.shouldFit()).toBeFalsy();
+});
+test('waits through zero and stale opener geometry before the first fit', () => {
+  const calls: number[][] = [];
+  const popup: PopupWindowLike = {
+    outerWidth: 0, outerHeight: 0, innerWidth: 320, innerHeight: 160,
+    screen: { availWidth: 1920, availHeight: 1080 },
+    opener: { outerWidth: 1144, outerHeight: 1080, screen: { availWidth: 1920, availHeight: 1080 } },
+    document: {
+      documentElement: { scrollHeight: 110 },
+      getElementById: () => ({
+        scrollWidth: 320,
+        scrollHeight: 125,
+        style: { width: '', height: '' },
+        querySelector: () => ({ clientHeight: 93, scrollHeight: 110, style: { height: '' } }),
+      }),
+    },
+    resizeTo: (width, height) => calls.push([width, height]),
+  };
+  const controller = new FitController();
+
+  expect(isSettledWindowGeometry(popup)).toBeFalsy();
+  expect(fitPopupWindow(popup, controller)).toBeNull();
+  expect(controller.onResize(0, 0, 1000, false)).toBe('settling');
+
+  popup.outerWidth = 1144; popup.outerHeight = 1080;
+  expect(isSettledWindowGeometry(popup)).toBeFalsy();
+  expect(controller.onResize(1144, 1080, 1100, false)).toBe('settling');
+
+  popup.outerHeight = 1055; popup.innerWidth = 1144; popup.innerHeight = 1020;
+  expect(isSettledWindowGeometry(popup)).toBeTruthy();
+  expect(controller.onResize(1144, 1055, 1200, true)).toBe('ready');
+  expect(fitPopupWindow(popup, controller)).toEqual({ width: 320, height: 177 });
+  expect(calls).toEqual([[320, 177]]);
 });
 test('fits only the popup and permanently stops after a manual popup resize', () => {
   const openerCalls: number[][] = [];
@@ -64,11 +106,11 @@ test('measures natural content against the opener screen so long notes can later
     resizeTo: (width, height) => calls.push([width, height]),
   };
   const controller = new FitController();
-  expect(fitPopupWindow(popup, controller)).toEqual({ width: 620, height: 1000 });
-  controller.onResize(620, 1000);
+  expect(fitPopupWindow(popup, controller)).toEqual({ width: 620, height: 1200 });
+  controller.onResize(620, 1200);
   contentHeight = 100;
   expect(fitPopupWindow(popup, controller)).toEqual({ width: 620, height: 200 });
-  expect(calls).toEqual([[620, 1000], [620, 200]]);
+  expect(calls).toEqual([[620, 1200], [620, 200]]);
   expect(style.width).toBe('');
   expect(style.height).toBe('100vh');
   expect(panelStyle.height).toBe('');
