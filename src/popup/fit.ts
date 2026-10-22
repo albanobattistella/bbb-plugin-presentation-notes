@@ -41,7 +41,11 @@ export interface PopupWindowLike {
       scrollWidth: number;
       scrollHeight: number;
       style: { width: string; height: string };
-      querySelector?(selector: string): { clientHeight: number; scrollHeight: number } | null;
+      querySelector?(selector: string): {
+        clientHeight: number;
+        scrollHeight: number;
+        style?: { height: string };
+      } | null;
     } | null;
   };
   resizeTo(width: number, height: number): void;
@@ -58,16 +62,17 @@ export const fitPopupWindow = (popup: PopupWindowLike, controller: FitController
   let contentWidth = popup.innerWidth;
   if (root) {
     const previousWidth = root.style.width;
+    const panel = root.querySelector?.('[data-test="speaker-notes-popup"]');
+    const previousPanelHeight = panel?.style?.height;
     root.style.height = 'auto';
+    if (panel?.style) panel.style.height = 'auto';
     root.style.width = 'max-content';
     contentWidth = root.scrollWidth;
     const width = fittedOuterWidth(contentWidth, chromeWidth, availableScreen.availWidth);
     root.style.width = `${Math.max(0, width - chromeWidth)}px`;
-    const scrollingContent = root.querySelector?.('[data-test="speaker-notes-popup-content"]');
-    contentHeight = scrollingContent
-      ? scrollingContent.scrollHeight + Math.max(0, root.scrollHeight - scrollingContent.clientHeight)
-      : root.scrollHeight;
+    contentHeight = root.scrollHeight;
     root.style.width = previousWidth;
+    if (panel?.style) panel.style.height = previousPanelHeight ?? '';
     root.style.height = '100vh';
   }
   const width = fittedOuterWidth(contentWidth, chromeWidth, availableScreen.availWidth);

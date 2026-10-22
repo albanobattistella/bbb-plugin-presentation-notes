@@ -44,6 +44,7 @@ test('tolerates resizeTo being ignored', () => {
 test('measures natural content against the opener screen so long notes can later shrink', () => {
   let contentHeight = 900;
   const style = { width: '', height: '' };
+  const panelStyle = { height: '' };
   const calls: number[][] = [];
   const popup: PopupWindowLike = {
     outerWidth: 500, outerHeight: 700, innerWidth: 480, innerHeight: 670,
@@ -53,9 +54,11 @@ test('measures natural content against the opener screen so long notes can later
       documentElement: { scrollHeight: 670 },
       getElementById: () => ({
         scrollWidth: 600,
-        scrollHeight: 670,
+        get scrollHeight() { return contentHeight + 70; },
         style,
-        querySelector: () => ({ clientHeight: 600, scrollHeight: contentHeight }),
+        querySelector: (selector) => selector.includes('speaker-notes-popup"')
+          ? { clientHeight: 670, scrollHeight: contentHeight + 70, style: panelStyle }
+          : { clientHeight: 600, scrollHeight: contentHeight },
       }),
     },
     resizeTo: (width, height) => calls.push([width, height]),
@@ -68,4 +71,5 @@ test('measures natural content against the opener screen so long notes can later
   expect(calls).toEqual([[620, 1000], [620, 200]]);
   expect(style.width).toBe('');
   expect(style.height).toBe('100vh');
+  expect(panelStyle.height).toBe('');
 });

@@ -60,7 +60,7 @@ const PopupContent: React.FC<PopupContentProps> = ({ messages, pluginApi, popupW
 
   React.useLayoutEffect(() => {
     fitPopupWindow(popupWindow, fitController.current);
-  }, [currentPage?.pageId, note?.speakerNotes, note?.speakerNotesJson, settings, popupWindow]);
+  }, [currentPage?.pageId, note?.speakerNotes, note?.speakerNotesJson, settings, showSettings, popupWindow]);
 
   React.useEffect(() => {
     popupWindow.document.body.style.background = background;

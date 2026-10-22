@@ -28,6 +28,12 @@ test.describe('speaker notes pop-out sizing', () => {
       const openerSize = await page.evaluate(() => [outerWidth, outerHeight]);
       const popup = await openPopup(page);
       await expect.poll(() => popup.evaluate(() => outerHeight)).toBeLessThanOrEqual(240);
+      const closedHeight = await popup.evaluate(() => outerHeight);
+      await popup.locator(elements.popupSettingsButton).click();
+      await expect.poll(() => popup.evaluate(() => outerHeight)).toBeGreaterThan(closedHeight);
+      await expect.poll(() => popup.locator('[data-test="speaker-notes-popup-content"]').evaluate((content) => content.scrollHeight <= content.clientHeight)).toBeTruthy();
+      await popup.getByRole('button', { name: 'Close' }).click();
+      await expect.poll(() => popup.evaluate(() => outerHeight)).toBe(closedHeight);
       expect(await page.evaluate(() => [outerWidth, outerHeight])).toEqual(openerSize);
     } finally { await session.end(); }
   });
