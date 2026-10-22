@@ -73,3 +73,67 @@ test('measures natural content against the opener screen so long notes can later
   expect(style.height).toBe('100vh');
   expect(panelStyle.height).toBe('');
 });
+
+test('refits the settings cycle until a manual resize takes precedence', () => {
+  let naturalHeight = 120;
+  let notesHeight = 80;
+  let notesClientHeight = 80;
+  const rootStyle = { width: '', height: '' };
+  const panelStyle = { height: '' };
+  const calls: number[][] = [];
+  const controller = new FitController();
+  const popup: PopupWindowLike = {
+    outerWidth: 320,
+    outerHeight: 160,
+    innerWidth: 320,
+    innerHeight: 160,
+    screen: { availWidth: 320, availHeight: 160 },
+    opener: { screen: { availWidth: 1440, availHeight: 900 } },
+    document: {
+      documentElement: { scrollHeight: 160 },
+      getElementById: () => ({
+        scrollWidth: 320,
+        get scrollHeight() { return naturalHeight; },
+        style: rootStyle,
+        querySelector: () => ({ clientHeight: notesClientHeight, scrollHeight: notesHeight, style: panelStyle }),
+      }),
+    },
+    resizeTo: (width, height) => {
+      calls.push([width, height]);
+      popup.outerWidth = width;
+      popup.innerWidth = width;
+      popup.outerHeight = height;
+      popup.innerHeight = height;
+      notesClientHeight = Math.max(0, height - (naturalHeight - notesHeight));
+      controller.onResize(width, height);
+    },
+  };
+
+  fitPopupWindow(popup, controller);
+  expect(calls.at(-1)).toEqual([320, 160]);
+
+  naturalHeight = 332;
+  notesHeight = 109;
+  fitPopupWindow(popup, controller);
+  expect(calls.at(-1)).toEqual([320, 332]);
+  expect(notesHeight).toBeLessThanOrEqual(notesClientHeight);
+
+  naturalHeight = 120;
+  notesHeight = 80;
+  fitPopupWindow(popup, controller);
+  expect(calls.at(-1)).toEqual([320, 160]);
+
+  naturalHeight = 1200;
+  notesHeight = 1000;
+  fitPopupWindow(popup, controller);
+  expect(calls.at(-1)).toEqual([320, 900]);
+  expect(notesHeight).toBeGreaterThan(notesClientHeight);
+
+  controller.onResize(480, 400, Date.now() + 1000);
+  const callsBeforeToggles = calls.length;
+  naturalHeight = 332;
+  expect(fitPopupWindow(popup, controller)).toBeNull();
+  naturalHeight = 120;
+  expect(fitPopupWindow(popup, controller)).toBeNull();
+  expect(calls).toHaveLength(callsBeforeToggles);
+});
