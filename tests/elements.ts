@@ -7,6 +7,8 @@ export const elements = {
   headerActions: '[data-test="speaker-notes-header-actions"]',
   inAnotherWindow: '[data-test="speaker-notes-in-another-window"]',
   panel: '[data-test="speaker-notes-panel"]',
+  panelContent: '[data-test="speaker-notes-text"], [data-test="speaker-notes-empty"], [data-test="speaker-notes-no-presentation"]',
   popout: '[data-test="speaker-notes-popout"]',
+  popupPanel: '[data-test="speaker-notes-popup"]',
   sidebarEntry: '[data-test="sidebar_button_speaker-notes-sidebar-button"]',
 };
