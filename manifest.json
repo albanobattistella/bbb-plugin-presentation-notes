@@ -1,6 +1,6 @@
 {
-  "requiredSdkVersion": "~0.0.73",
-  "name": "bbb-plugin-template",
-  "javascriptEntrypointUrl": "BbbPluginTemplate.js",
+  "requiredSdkVersion": "1.0.0-beta.3",
+  "name": "bbb-plugin-presentation-notes",
+  "javascriptEntrypointUrl": "PresentationNotesPlugin.js",
   "localesBaseUrl": "locales"
 }
