@@ -65,7 +65,7 @@ const SpeakerNotesPanel: React.FC<SpeakerNotesPanelProps> = ({
   return (
     <Panel data-test="speaker-notes-panel" ref={panelRef}>
       <NotesView
-        headerAction={popOutButton}
+        indicatorAction={popOutButton}
         isPresenter={isPresenter}
         messages={messages}
         notice={popup.status === 'blocked' && (

@@ -42,13 +42,13 @@ test.describe('speaker notes pop-out navigation', () => {
       const popup = await openPopup(page);
 
       await expect(popup.locator(elements.popupNavigator)).toBeVisible();
-      await expect(popup.locator(elements.popupCounter)).toHaveText(await page.locator(elements.counter).innerText());
+      await expect(popup.locator(elements.popupCounter)).toHaveText(await page.locator(elements.counter).textContent() ?? '');
       await expect(popup.locator(elements.popupPrevious)).toBeDisabled();
 
       await popup.locator(elements.popupNext).click();
       await expect.poll(() => meetingSlide(page)).toBe('2');
-      await expect(popup.locator(elements.popupHeading)).toContainText('2');
-      await expect(popup.locator(elements.popupCounter)).toHaveText(await page.locator(elements.counter).innerText());
+      await expect(popup.locator(elements.popupHeading)).toHaveText('Slide 2 of 11');
+      await expect(popup.locator(elements.popupCounter)).toHaveText(await page.locator(elements.counter).textContent() ?? '');
 
       // Like the buttons, a key moves once the neighbouring slide is known
       const press = async (key: string, expected: string) => {
@@ -56,7 +56,7 @@ test.describe('speaker notes pop-out navigation', () => {
         await expect(popup.locator(elements.popupPrevious)).toBeEnabled();
         await popup.keyboard.press(key);
         await expect.poll(() => meetingSlide(page)).toBe(expected);
-        await expect(popup.locator(elements.popupHeading)).toContainText(expected);
+        await expect(popup.locator(elements.popupHeading)).toHaveText(`Slide ${expected} of 11`);
       };
       await popup.locator(elements.popupHeading).click();
       await press('ArrowRight', '3');
@@ -79,10 +79,10 @@ test.describe('speaker notes pop-out navigation', () => {
       await uploadPresentation(page, fixture);
       await openSpeakerNotesPanel(second.page);
       const popup = await openPopup(second.page);
-      await expect(popup.locator(elements.popupCounter)).toHaveText(await second.page.locator(elements.counter).innerText());
+      await expect(popup.locator(elements.popupCounter)).toHaveText(await second.page.locator(elements.counter).textContent() ?? '');
       await expect(popup.locator(elements.popupPrevious)).toBeDisabled();
       await expect(popup.locator(elements.popupNext)).toBeDisabled();
-      await expect(popup.locator(`${elements.popupNavigator} img`)).toHaveCount(0);
+      await expect(popup.locator(`${elements.popupUpNext} img`)).toHaveCount(0);
       await popup.locator(elements.popupHeading).click();
       await popup.keyboard.press('ArrowRight');
       await popup.waitForTimeout(1000);
@@ -100,10 +100,11 @@ test.describe('speaker notes pop-out navigation', () => {
       await openSpeakerNotesPanel(page);
       const popup = await openPopup(page);
       const actions = popup.locator(elements.popupHeaderActions);
-      await expect(actions.locator('button')).toHaveCount(3);
+      await expect(actions.locator('button')).toHaveCount(2);
       await expect(actions.locator(elements.popupFontDecrease)).toHaveCount(1);
       await expect(actions.locator(elements.popupFontIncrease)).toHaveCount(1);
-      await expect(actions.locator('i.icon-bbb-exit_fullscreen')).toHaveCSS('font-family', /bbb-icons/);
+      await expect(popup.locator(elements.popupTitleBar).locator(elements.popupBringBack)).toHaveCount(1);
+      await expect(popup.locator(elements.popupBringBack).locator('i.icon-bbb-exit_fullscreen')).toHaveCSS('font-family', /bbb-icons/);
       const actionsBox = await actions.boundingBox();
       expect(actionsBox && actionsBox.x + actionsBox.width).toBeGreaterThan(480);
 
@@ -136,11 +137,11 @@ test.describe('speaker notes pop-out navigation', () => {
       await uploadPresentation(page, fixture);
       await openSpeakerNotesPanel(page);
       const popup = await openPopup(page);
-      await expect(popup.locator(elements.popupNavigator)).toHaveCSS('background-color', 'rgb(246, 247, 251)');
+      await expect(popup.locator(elements.popupUpNext)).toHaveCSS('border-color', 'rgb(228, 231, 236)');
       await setTheme(page, true);
-      await expect(popup.locator(elements.popupNavigator)).toHaveCSS('background-color', 'rgb(38, 41, 43)');
-      await expect(popup.locator(elements.popupCounter)).toHaveCSS('color', 'rgb(229, 231, 235)');
-      await expect(popup.locator(`${elements.popupNavigator} img`).first()).toHaveCSS('background-color', 'rgb(58, 63, 68)');
+      await expect(popup.locator(elements.popupUpNext)).toHaveCSS('border-color', 'rgb(51, 55, 58)');
+      await expect(popup.locator(elements.popupCounter)).toHaveCSS('color', 'rgb(174, 180, 188)');
+      await expect(popup.locator(`${elements.popupUpNext} img`)).toHaveCSS('background-color', 'rgb(58, 63, 68)');
     } finally { await session.end(); }
   });
 });

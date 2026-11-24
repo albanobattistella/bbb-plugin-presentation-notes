@@ -3,7 +3,7 @@ import * as React from 'react';
 import { PluginApi } from 'bigbluebutton-html-plugin-sdk';
 
 import NotesRenderer from '../notes-renderer/component';
-import SlideNavigator from '../navigation/component';
+import UpNextFooter from '../navigation/component';
 import { slideStepForKey } from '../navigation/keyboard';
 import { NavigationSurface, useSlideNavigation } from '../navigation/useSlideNavigation';
 import {
@@ -21,36 +21,33 @@ import {
 } from '../speaker-notes-panel/queries';
 import {
   Content,
-  Header,
-  HeaderActions,
-  IconButton,
-  ModeButton,
-  ModeToggle,
-  SlideHeading,
-  SlideLabel,
+  Counter,
+  FontButton,
+  FontButtons,
+  IndicatorActions,
+  IndicatorRow,
   SlideTitle,
   StateMessage,
 } from '../speaker-notes-panel/styles';
 import {
   CurrentPageData,
   Messages,
-  SpeakerNotePage,
   SpeakerNotesData,
 } from '../speaker-notes-panel/types';
-import { getSnapshot as getMode, NotesMode, setMode, subscribe as subscribeToMode } from './modeStore';
 
 interface NotesViewProps {
   dark?: boolean;
-  headerAction: React.ReactNode;
+  // Extra action next to the font buttons, such as the side panel's pop-out button.
+  indicatorAction?: React.ReactNode;
   isPresenter: boolean;
   keyboardWindow?: Window;
   messages: Messages;
   // Shown above the notes, such as the side panel's "pop-out blocked" message.
   notice?: React.ReactNode;
   onLayoutChange?: () => void;
+  pluginApi: PluginApi;
   // Shown instead of the notes, such as the "open in another window" message of the side panel.
   replacement?: React.ReactNode;
-  pluginApi: PluginApi;
   surface: NavigationSurface;
   testIdPrefix: string;
 }
@@ -59,11 +56,18 @@ const message = (messages: Messages, key: string, fallback: string): string => (
   messages[key] || fallback
 );
 
-// The notes area shared by the side panel and the pop-out: header actions, slide title,
-// current/next toggle, notes and slide navigation, so both surfaces look and act the same.
+// "Slide N of TOTAL", from a locale template with {num} and {total}.
+const slideOfTotal = (messages: Messages, num: number, total: number): string => (
+  message(messages, 'slideOfTotal', 'Slide {num} of {total}')
+    .replace('{num}', String(num))
+    .replace('{total}', String(total))
+);
+
+// The notes area shared by the side panel and the pop-out: slide indicator with the font size
+// buttons, slide title, notes and the "up next" footer, so both surfaces look and act the same.
 const NotesView: React.FC<NotesViewProps> = ({
   dark = false,
-  headerAction,
+  indicatorAction,
   isPresenter,
   keyboardWindow,
   messages,
@@ -87,9 +91,9 @@ const NotesView: React.FC<NotesViewProps> = ({
   });
   const navigation = useSlideNavigation(pluginApi, currentPage, isPresenter, surface);
   const fontSize = React.useSyncExternalStore(subscribeToFontSize, getFontSize);
-  const mode = React.useSyncExternalStore(subscribeToMode, getMode);
   const note = notesResult.data?.pres_page_speakerNotes?.[0];
   const nextNote = hasNextSlide ? nextNotesResult.data?.pres_page_speakerNotes?.[0] : undefined;
+  const title = note?.slideTitle?.trim();
   const stepRef = React.useRef(navigation.step);
   stepRef.current = navigation.step;
 
@@ -107,51 +111,8 @@ const NotesView: React.FC<NotesViewProps> = ({
 
   React.useLayoutEffect(() => {
     onLayoutChange?.();
-  }, [currentPage?.pageId, currentPage?.totalPages, note?.speakerNotes, note?.slideTitle,
-    nextNote?.speakerNotes, nextNote?.slideTitle, fontSize, mode, Boolean(replacement)]);
-
-  const renderHeading = (page: SpeakerNotePage | undefined, num: number, labelKey: string, labelFallback: string) => {
-    const title = page?.slideTitle?.trim();
-    return (
-      <SlideHeading data-test={`${testIdPrefix}-slide-heading`}>
-        <SlideLabel $dark={dark} data-test={`${testIdPrefix}-slide-label`}>
-          {message(messages, labelKey, labelFallback)} {num}
-        </SlideLabel>
-        {title && <SlideTitle data-test={`${testIdPrefix}-slide-title`}>{title}</SlideTitle>}
-      </SlideHeading>
-    );
-  };
-
-  const renderNotes = (page: SpeakerNotePage | undefined) => {
-    if (!page?.speakerNotes.trim()) {
-      return <StateMessage data-test={`${testIdPrefix}-empty`}>{message(messages, 'empty', 'This slide has no speaker notes.')}</StateMessage>;
-    }
-    return <NotesRenderer plainText={page.speakerNotes} structured={page.speakerNotesJson} testId={`${testIdPrefix}-text`} />;
-  };
-
-  const renderModeToggle = () => {
-    const options: Array<[NotesMode, string]> = [
-      ['current', message(messages, 'currentMode', 'Current')],
-      ['next', message(messages, 'nextMode', 'Next')],
-    ];
-    return (
-      <ModeToggle $dark={dark} aria-label={message(messages, 'notesMode', 'Notes to show')} data-test={`${testIdPrefix}-mode`} role="group">
-        {options.map(([value, label]) => (
-          <ModeButton
-            $dark={dark}
-            $selected={mode === value}
-            aria-pressed={mode === value}
-            data-test={`${testIdPrefix}-mode-${value}`}
-            key={value}
-            onClick={() => setMode(value)}
-            type="button"
-          >
-            {label}
-          </ModeButton>
-        ))}
-      </ModeToggle>
-    );
-  };
+  }, [currentPage?.pageId, currentPage?.totalPages, note?.speakerNotes, title,
+    nextNote?.slideTitle, fontSize, Boolean(replacement), Boolean(navigation.nextPage)]);
 
   const renderContent = () => {
     if (currentPageResult.loading || notesResult.loading) {
@@ -163,72 +124,62 @@ const NotesView: React.FC<NotesViewProps> = ({
     if (!currentPage) {
       return <StateMessage data-test={`${testIdPrefix}-no-presentation`}>{message(messages, 'noPresentation', 'No presentation is currently available.')}</StateMessage>;
     }
-    if (mode === 'next') {
-      if (!hasNextSlide) {
-        return (
-          <>
-            {renderModeToggle()}
-            <StateMessage data-test={`${testIdPrefix}-last-slide`}>{message(messages, 'lastSlide', 'This is the last slide.')}</StateMessage>
-          </>
-        );
-      }
-      return (
-        <>
-          {renderModeToggle()}
-          {renderHeading(nextNote, currentPage.num + 1, 'nextSlide', 'Next slide')}
-          {renderNotes(nextNote)}
-        </>
-      );
-    }
     return (
       <>
-        {renderModeToggle()}
-        {renderHeading(note, currentPage.num, 'slide', 'Slide')}
-        {renderNotes(note)}
+        {title && <SlideTitle data-test={`${testIdPrefix}-slide-title`}>{title}</SlideTitle>}
+        {note?.speakerNotes.trim()
+          ? <NotesRenderer plainText={note.speakerNotes} structured={note.speakerNotesJson} testId={`${testIdPrefix}-text`} />
+          : <StateMessage data-test={`${testIdPrefix}-empty`}>{message(messages, 'empty', 'This slide has no speaker notes.')}</StateMessage>}
       </>
     );
   };
 
   return (
     <>
-      <Header $dark={dark}>
-        <HeaderActions data-test={`${testIdPrefix}-header-actions`}>
-          <IconButton
-            $dark={dark}
-            aria-label={message(messages, 'decreaseFont', 'Decrease font size')}
-            data-test={`${testIdPrefix}-font-decrease`}
-            disabled={!canDecrease(fontSize)}
-            onClick={decreaseFontSize}
-            title={message(messages, 'decreaseFont', 'Decrease font size')}
-            type="button"
-          >
-            <i className="icon-bbb-text_decrease" aria-hidden="true" />
-          </IconButton>
-          <IconButton
-            $dark={dark}
-            aria-label={message(messages, 'increaseFont', 'Increase font size')}
-            data-test={`${testIdPrefix}-font-increase`}
-            disabled={!canIncrease(fontSize)}
-            onClick={increaseFontSize}
-            title={message(messages, 'increaseFont', 'Increase font size')}
-            type="button"
-          >
-            <i className="icon-bbb-text_increase" aria-hidden="true" />
-          </IconButton>
-          {headerAction}
-        </HeaderActions>
-      </Header>
       <Content data-test={`${testIdPrefix}-content`}>
         {notice}
+        <IndicatorRow>
+          <Counter $dark={dark} data-test={`${testIdPrefix}-counter`}>
+            {currentPage ? slideOfTotal(messages, currentPage.num, currentPage.totalPages) : ''}
+          </Counter>
+          <IndicatorActions data-test={`${testIdPrefix}-header-actions`}>
+            <FontButtons $dark={dark}>
+              <FontButton
+                $dark={dark}
+                aria-label={message(messages, 'decreaseFont', 'Decrease font size')}
+                data-test={`${testIdPrefix}-font-decrease`}
+                disabled={!canDecrease(fontSize)}
+                onClick={decreaseFontSize}
+                title={message(messages, 'decreaseFont', 'Decrease font size')}
+                type="button"
+              >
+                <i className="icon-bbb-text_decrease" aria-hidden="true" />
+              </FontButton>
+              <FontButton
+                $dark={dark}
+                aria-label={message(messages, 'increaseFont', 'Increase font size')}
+                data-test={`${testIdPrefix}-font-increase`}
+                disabled={!canIncrease(fontSize)}
+                onClick={increaseFontSize}
+                title={message(messages, 'increaseFont', 'Increase font size')}
+                type="button"
+              >
+                <i className="icon-bbb-text_increase" aria-hidden="true" />
+              </FontButton>
+            </FontButtons>
+            {indicatorAction}
+          </IndicatorActions>
+        </IndicatorRow>
         {replacement || renderContent()}
       </Content>
       {currentPage && (
-        <SlideNavigator
-          currentPage={currentPage}
+        <UpNextFooter
           dark={dark}
-          isPresenter={isPresenter}
+          hasNextSlide={hasNextSlide}
           messages={messages}
           navigation={navigation}
+          nextNote={nextNote}
+          nextSlideNumber={currentPage.num + 1}
           pluginApi={pluginApi}
           testIdPrefix={testIdPrefix}
         />

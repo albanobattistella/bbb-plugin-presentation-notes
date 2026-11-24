@@ -21,7 +21,7 @@ const message = (messages: Messages, key: string, fallback: string): string => (
 );
 
 // The pop-out shows the same notes view as the side panel, under the title bar that the meeting
-// draws for the side panel; only its header action differs (bring the notes back).
+// draws for the side panel; that bar holds the button that brings the notes back.
 const PopupContent: React.FC<PopupContentProps> = ({
   isPresenter,
   messages,
@@ -74,11 +74,11 @@ const PopupContent: React.FC<PopupContentProps> = ({
   return (
     <PopupPanel $background={background} $color={color} data-test="speaker-notes-popup">
       <TitleBar $dark={dark} data-test="speaker-notes-popup-title-bar">
-        {message(messages, 'title', 'SPEAKER NOTES')}
+        <span>{message(messages, 'title', 'SPEAKER NOTES')}</span>
+        {bringBackButton}
       </TitleBar>
       <NotesView
         dark={dark}
-        headerAction={bringBackButton}
         isPresenter={isPresenter}
         keyboardWindow={popupWindow}
         messages={messages}

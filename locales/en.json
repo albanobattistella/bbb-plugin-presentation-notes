@@ -19,8 +19,7 @@
   "bringBackToPanel": "Bring notes back to the panel",
   "decreaseFont": "Decrease font size",
   "increaseFont": "Increase font size",
-  "notesMode": "Notes to show",
-  "currentMode": "Current",
-  "nextMode": "Next",
-  "lastSlide": "This is the last slide."
+  "lastSlide": "This is the last slide.",
+  "slideOfTotal": "Slide {num} of {total}",
+  "upNext": "Up next"
 }
