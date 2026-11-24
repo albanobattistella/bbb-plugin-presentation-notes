@@ -12,17 +12,23 @@ const RangeControl = styled.span`align-items: center; display: grid; gap: 6px; g
 `;
 const Button = styled.button<{ $selected?: boolean }>`background: ${({ $selected }) => $selected ? '#1d4ed8' : 'rgba(127, 127, 127, 0.18)'}; border: 0; border-radius: 4px; color: ${({ $selected }) => $selected ? '#fff' : 'inherit'}; cursor: pointer; font: inherit; min-width: 0; padding: 6px 5px; white-space: nowrap;`;
 const FamilyButton = styled(Button)`flex: 1 0 auto; padding-inline: 8px;`;
-interface SettingsProps { onClose: () => void }
-const Settings: React.FC<SettingsProps> = ({ onClose }) => {
+interface SettingsProps { messages?: Record<string, string>; onClose: () => void }
+const Settings: React.FC<SettingsProps> = ({ messages = {}, onClose }) => {
   const settings = React.useSyncExternalStore(subscribe, getSnapshot);
   const theme = useTheme();
-  const families: Array<[FontFamily, string]> = [['default', 'Default'], ['sans-serif', 'Sans-serif'], ['serif', 'Serif'], ['monospace', 'Monospace']];
+  const text = (key: string, fallback: string): string => messages[key] || fallback;
+  const families: Array<[FontFamily, string]> = [
+    ['default', text('fontFamilyDefault', 'Default')],
+    ['sans-serif', text('fontFamilySansSerif', 'Sans-serif')],
+    ['serif', text('fontFamilySerif', 'Serif')],
+    ['monospace', text('fontFamilyMonospace', 'Monospace')],
+  ];
   return <Form $dark={theme === 'dark'} data-test="speaker-notes-settings">
-    <strong>Reading settings</strong>
-    <Row><span>Font family</span><FamilyChoices>{families.map(([value, label]) => <FamilyButton key={value} $selected={settings.family === value} onClick={() => setSettings({ ...settings, family: value })} type="button">{label}</FamilyButton>)}</FamilyChoices></Row>
-    <Row><span>Size</span><RangeControl><input aria-label="Font size" max="48" min="10" onChange={(event) => setSettings({ ...settings, size: Number(event.target.value) })} type="range" value={settings.size} /><output>{settings.size}px</output></RangeControl></Row>
-    <Row><span>Color</span><span><input aria-label="Text color" disabled={settings.color === 'auto'} onChange={(event) => setSettings({ ...settings, color: event.target.value })} type="color" value={settings.color === 'auto' ? '#1f2937' : settings.color} /> <label><input checked={settings.color === 'auto'} onChange={(event) => setSettings({ ...settings, color: event.target.checked ? 'auto' : '#1f2937' })} type="checkbox" /> Automatic</label></span></Row>
-    <Choices><Button onClick={resetSettings} type="button">Reset to defaults</Button><Button onClick={onClose} type="button">Close</Button></Choices>
+    <strong>{text('readingSettings', 'Reading settings')}</strong>
+    <Row><span>{text('fontFamily', 'Font family')}</span><FamilyChoices>{families.map(([value, label]) => <FamilyButton key={value} $selected={settings.family === value} onClick={() => setSettings({ ...settings, family: value })} type="button">{label}</FamilyButton>)}</FamilyChoices></Row>
+    <Row><span>{text('size', 'Size')}</span><RangeControl><input aria-label={text('fontSize', 'Font size')} max="48" min="10" onChange={(event) => setSettings({ ...settings, size: Number(event.target.value) })} type="range" value={settings.size} /><output>{settings.size}px</output></RangeControl></Row>
+    <Row><span>{text('color', 'Color')}</span><span><input aria-label={text('textColor', 'Text color')} disabled={settings.color === 'auto'} onChange={(event) => setSettings({ ...settings, color: event.target.value })} type="color" value={settings.color === 'auto' ? '#1f2937' : settings.color} /> <label><input checked={settings.color === 'auto'} onChange={(event) => setSettings({ ...settings, color: event.target.checked ? 'auto' : '#1f2937' })} type="checkbox" /> {text('automaticColor', 'Automatic')}</label></span></Row>
+    <Choices><Button onClick={resetSettings} type="button">{text('resetDefaults', 'Reset to defaults')}</Button><Button onClick={onClose} type="button">{text('close', 'Close')}</Button></Choices>
   </Form>;
 };
 export default Settings;

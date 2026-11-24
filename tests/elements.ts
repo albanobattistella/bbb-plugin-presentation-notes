@@ -14,5 +14,13 @@ export const elements = {
   popupSettingsButton: '[data-test="speaker-notes-popup-settings-button"]',
   popupText: '[data-test="speaker-notes-popup-text"]',
   popupPanel: '[data-test="speaker-notes-popup"]',
+  popupBringBack: '[data-test="speaker-notes-popup-bring-back"]',
+  popupCounter: '[data-test="speaker-notes-popup-counter"]',
+  popupHeaderActions: '[data-test="speaker-notes-popup-header-actions"]',
+  popupHeading: '[data-test="speaker-notes-popup-slide-heading"]',
+  popupNavigator: '[data-test="speaker-notes-popup-navigator"]',
+  popupNext: '[data-test="speaker-notes-popup-next"]',
+  popupPrevious: '[data-test="speaker-notes-popup-previous"]',
+  counter: '[data-test="speaker-notes-counter"]',
   sidebarEntry: '[data-test="sidebar_button_speaker-notes-sidebar-button"]',
 };

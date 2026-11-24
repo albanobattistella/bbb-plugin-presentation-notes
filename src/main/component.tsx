@@ -89,7 +89,12 @@ function MainComponent(
 
   return createPortal(
     <StyleSheetManager target={popup.window.document.head}>
-      <PopupContent messages={messages} pluginApi={pluginApi} popupWindow={popup.window} />
+      <PopupContent
+        isPresenter={Boolean(currentUser?.presenter)}
+        messages={messages}
+        pluginApi={pluginApi}
+        popupWindow={popup.window}
+      />
     </StyleSheetManager>,
     popupRoot,
   );

@@ -98,9 +98,9 @@ export const BringBackButton = styled.button`
   }
 `;
 
-export const Navigator = styled.footer`
+export const Navigator = styled.footer<{ $dark?: boolean }>`
   align-items: center;
-  background: #f6f7fb;
+  background: ${({ $dark }) => $dark ? '#26292b' : '#f6f7fb'};
   border-radius: 8px;
   display: grid;
   gap: 6px;
@@ -110,11 +110,11 @@ export const Navigator = styled.footer`
   padding: 10px;
 `;
 
-export const NavigationButton = styled.button`
+export const NavigationButton = styled.button<{ $dark?: boolean }>`
   align-items: center;
   background: transparent;
   border: 0;
-  color: #667085;
+  color: ${({ $dark }) => $dark ? '#c4c9d1' : '#667085'};
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -128,8 +128,8 @@ export const NavigationButton = styled.button`
   }
 `;
 
-export const Thumbnail = styled.img`
-  background: #dce4f2;
+export const Thumbnail = styled.img<{ $dark?: boolean }>`
+  background: ${({ $dark }) => $dark ? '#3a3f44' : '#dce4f2'};
   border: 2px solid transparent;
   border-radius: 3px;
   display: block;
@@ -140,9 +140,9 @@ export const Thumbnail = styled.img`
   width: 100%;
 `;
 
-export const ThumbnailPlaceholder = styled.span`
+export const ThumbnailPlaceholder = styled.span<{ $dark?: boolean }>`
   align-items: center;
-  background: #e5eaf2;
+  background: ${({ $dark }) => $dark ? '#3a3f44' : '#e5eaf2'};
   border-radius: 3px;
   display: flex;
   aspect-ratio: 5 / 3;
@@ -151,8 +151,8 @@ export const ThumbnailPlaceholder = styled.span`
   width: 100%;
 `;
 
-export const Counter = styled.span`
-  color: #344054;
+export const Counter = styled.span<{ $dark?: boolean }>`
+  color: ${({ $dark }) => $dark ? '#e5e7eb' : '#344054'};
   font-size: 14px;
   font-variant-numeric: tabular-nums;
   text-align: center;

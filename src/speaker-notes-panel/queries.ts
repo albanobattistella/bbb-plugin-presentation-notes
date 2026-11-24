@@ -37,8 +37,10 @@ export const PRESENTATION_PAGES_SUBSCRIPTION = `
   }
 `;
 
-export const SET_PRESENTATION_PAGE_MUTATION = `
-  mutation SetPresentationPage($presentationId: String!, $pageId: String!) {
+// The plugin SDK tracks a custom mutation by its text, and a second hook with the same text never
+// becomes ready. Each surface that navigates (side panel, pop-out) therefore names its own operation.
+export const setPresentationPageMutation = (surface: string): string => `
+  mutation SetPresentationPage${surface}($presentationId: String!, $pageId: String!) {
     presentationSetPage(presentationId: $presentationId, pageId: $pageId)
   }
 `;

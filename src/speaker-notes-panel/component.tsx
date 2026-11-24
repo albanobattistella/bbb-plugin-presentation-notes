@@ -11,34 +11,26 @@ import {
 
 import {
   CURRENT_PAGE_SUBSCRIPTION,
-  PRESENTATION_PAGES_SUBSCRIPTION,
-  SET_PRESENTATION_PAGE_MUTATION,
   SPEAKER_NOTES_SUBSCRIPTION,
 } from './queries';
 import {
   Content,
   BringBackButton,
-  Counter,
   Header,
   HeaderActions,
   IconButton,
-  NavigationButton,
-  Navigator,
   Panel,
   PopOutMessage,
   SlideHeading,
   StateMessage,
-  Thumbnail,
-  ThumbnailPlaceholder,
 } from './styles';
 import NotesRenderer from '../notes-renderer/component';
 import Settings from '../settings/component';
+import SlideNavigator from '../navigation/component';
+import { useSlideNavigation } from '../navigation/useSlideNavigation';
 import {
   CurrentPageData,
   Messages,
-  PresentationPage,
-  PresentationPagesData,
-  SetPageVariables,
   SpeakerNotesData,
 } from './types';
 
@@ -54,13 +46,6 @@ const message = (messages: Messages, key: string, fallback: string): string => (
   messages[key] || fallback
 );
 
-const authenticatedUrl = (url: string, sessionToken?: string): string => {
-  if (!sessionToken) return url;
-  const authenticated = new URL(url);
-  authenticated.searchParams.set('sessionToken', sessionToken);
-  return authenticated.toString();
-};
-
 const SpeakerNotesPanel: React.FC<SpeakerNotesPanelProps> = ({
   isPresenter,
   messages,
@@ -70,37 +55,11 @@ const SpeakerNotesPanel: React.FC<SpeakerNotesPanelProps> = ({
   const [showSettings, setShowSettings] = React.useState(false);
   const popup = React.useSyncExternalStore(subscribeToPopup, getPopupSnapshot);
   const useSubscription = pluginApi.useCustomSubscription!;
-  const useMutation = pluginApi.useCustomMutation!;
   const notesResult = useSubscription<SpeakerNotesData>(SPEAKER_NOTES_SUBSCRIPTION);
   const currentPageResult = useSubscription<CurrentPageData>(CURRENT_PAGE_SUBSCRIPTION);
   const currentPage = currentPageResult.data?.pres_page_curr?.[0];
-  const pageNumbers = currentPage
-    ? [currentPage.num - 1, currentPage.num + 1].filter(
-      (pageNumber) => pageNumber > 0 && pageNumber <= currentPage.totalPages,
-    )
-    : [];
-  const pagesResult = useSubscription<PresentationPagesData>(PRESENTATION_PAGES_SUBSCRIPTION, {
-    variables: {
-      presentationId: currentPage?.presentationId || '',
-      pageNumbers: isPresenter ? pageNumbers : [],
-    },
-  });
-  const [setPage, setPageResult] = useMutation<SetPageVariables>(SET_PRESENTATION_PAGE_MUTATION);
+  const navigation = useSlideNavigation(pluginApi, currentPage, isPresenter, 'Panel');
   const note = notesResult.data?.pres_page_speakerNotes?.[0];
-  const pages = pagesResult.data?.pres_page || [];
-  const previousPage = pages.find((page) => page.num === (currentPage?.num || 0) - 1);
-  const nextPage = pages.find((page) => page.num === (currentPage?.num || 0) + 1);
-  const mutationLoading = Boolean((setPageResult as { loading?: boolean } | null)?.loading);
-
-  const navigateTo = React.useCallback((page?: PresentationPage) => {
-    if (!isPresenter || !currentPage || !page || !setPage) return;
-    setPage({
-      variables: {
-        presentationId: currentPage.presentationId,
-        pageId: page.pageId,
-      },
-    });
-  }, [currentPage, isPresenter, setPage]);
 
   const renderContent = () => {
     if (currentPageResult.loading || notesResult.loading) {
@@ -118,25 +77,11 @@ const SpeakerNotesPanel: React.FC<SpeakerNotesPanelProps> = ({
     return <NotesRenderer plainText={note.speakerNotes} structured={note.speakerNotesJson} testId="speaker-notes-text" />;
   };
 
-  const renderThumbnail = (page: PresentationPage | undefined, label: string) => {
-    const thumbnailUrl = page?.urlsJson?.thumb;
-    if (!thumbnailUrl) return <ThumbnailPlaceholder aria-hidden="true" />;
-    return (
-      <Thumbnail
-        alt={label}
-        src={authenticatedUrl(thumbnailUrl, pluginApi.getSessionToken?.())}
-      />
-    );
-  };
-
-  const previousDisabled = !isPresenter || !previousPage || mutationLoading;
-  const nextDisabled = !isPresenter || !nextPage || mutationLoading;
-
   return (
     <Panel data-test="speaker-notes-panel" ref={panelRef}>
       <Header>
         <HeaderActions data-test="speaker-notes-header-actions">
-          <IconButton aria-label="Reading settings" data-test="speaker-notes-settings-button" onClick={() => setShowSettings((value) => !value)} title="Reading settings" type="button"><i className="icon-bbb-settings" aria-hidden="true" /></IconButton>
+          <IconButton aria-label={message(messages, 'readingSettings', 'Reading settings')} data-test="speaker-notes-settings-button" onClick={() => setShowSettings((value) => !value)} title={message(messages, 'readingSettings', 'Reading settings')} type="button"><i className="icon-bbb-settings" aria-hidden="true" /></IconButton>
           <IconButton
             aria-label={message(messages, 'popOut', 'Pop out speaker notes')}
             data-test="speaker-notes-popout"
@@ -149,7 +94,7 @@ const SpeakerNotesPanel: React.FC<SpeakerNotesPanelProps> = ({
         </HeaderActions>
       </Header>
       <Content>
-        {showSettings && <Settings onClose={() => setShowSettings(false)} />}
+        {showSettings && <Settings messages={messages} onClose={() => setShowSettings(false)} />}
         {popup.status === 'open' ? (
           <PopOutMessage data-test="speaker-notes-in-another-window">
             <StateMessage>{message(messages, 'inAnotherWindow', 'Speaker notes are open in another window.')}</StateMessage>
@@ -178,31 +123,14 @@ const SpeakerNotesPanel: React.FC<SpeakerNotesPanelProps> = ({
         )}
       </Content>
       {currentPage && (
-        <Navigator data-test="speaker-notes-navigator">
-          <NavigationButton
-            aria-label={message(messages, 'previous', 'Previous')}
-            data-test="speaker-notes-previous"
-            disabled={previousDisabled}
-            onClick={() => navigateTo(previousPage)}
-            type="button"
-          >
-            {isPresenter && renderThumbnail(previousPage, message(messages, 'previousSlide', 'Previous slide'))}
-            <span>{message(messages, 'previous', 'Previous')}</span>
-          </NavigationButton>
-          <Counter data-test="speaker-notes-counter">
-            {currentPage.num}/{currentPage.totalPages}
-          </Counter>
-          <NavigationButton
-            aria-label={message(messages, 'next', 'Next')}
-            data-test="speaker-notes-next"
-            disabled={nextDisabled}
-            onClick={() => navigateTo(nextPage)}
-            type="button"
-          >
-            {isPresenter && renderThumbnail(nextPage, message(messages, 'nextSlide', 'Next slide'))}
-            <span>{message(messages, 'next', 'Next')}</span>
-          </NavigationButton>
-        </Navigator>
+        <SlideNavigator
+          currentPage={currentPage}
+          isPresenter={isPresenter}
+          messages={messages}
+          navigation={navigation}
+          pluginApi={pluginApi}
+          testIdPrefix="speaker-notes"
+        />
       )}
     </Panel>
   );
