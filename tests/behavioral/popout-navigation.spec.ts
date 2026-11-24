@@ -137,7 +137,7 @@ test.describe('speaker notes pop-out navigation', () => {
       await uploadPresentation(page, fixture);
       await openSpeakerNotesPanel(page);
       const popup = await openPopup(page);
-      await expect(popup.locator(elements.popupUpNext)).toHaveCSS('border-color', 'rgb(228, 231, 236)');
+      await expect(popup.locator(elements.popupUpNext)).toHaveCSS('border-color', 'rgb(184, 201, 216)');
       await setTheme(page, true);
       await expect(popup.locator(elements.popupUpNext)).toHaveCSS('border-color', 'rgb(51, 55, 58)');
       await expect(popup.locator(elements.popupCounter)).toHaveCSS('color', 'rgb(174, 180, 188)');

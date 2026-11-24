@@ -1,5 +1,10 @@
 import styled from 'styled-components';
 
+// One colour for every line and outline: the BBB separator token in light (the same line BBB draws under the
+// panel header), and one dark grey for the pop-out's dark theme. The pop-out window has no BBB CSS variables,
+// so the fallback gives it the same light value.
+const strokeColor = ({ $dark }: { $dark?: boolean }) => ($dark ? '#33373a' : 'var(--color-border, #B8C9D8)');
+
 export const Panel = styled.section`
   color: #1f2937;
   display: flex;
@@ -24,7 +29,6 @@ export const IconButton = styled.button<{ $dark?: boolean }>`
 
   &:hover:not(:disabled), &:focus-visible {
     background: ${({ $dark }) => $dark ? '#2b2f33' : '#eef2f6'};
-    color: ${({ $dark }) => $dark ? '#93c5fd' : '#1d4ed8'};
   }
 
   &:disabled {
@@ -49,7 +53,7 @@ export const SlideTitle = styled.h3`
 
 export const TitleBar = styled.div<{ $dark?: boolean }>`
   align-items: center;
-  border-bottom: 1px solid ${({ $dark }) => $dark ? '#33373a' : '#e5e7eb'};
+  border-bottom: 1px solid ${strokeColor};
   display: flex;
   justify-content: space-between;
   font-size: 14px;
@@ -85,7 +89,7 @@ export const PopOutMessage = styled.div`
 `;
 
 export const BringBackButton = styled.button`
-  background: #1d4ed8;
+  background: var(--btn-primary-bg, #0F70D7);
   border: 0;
   border-radius: 4px;
   color: #fff;
@@ -94,13 +98,13 @@ export const BringBackButton = styled.button`
   padding: 8px 12px;
 
   &:hover, &:focus-visible {
-    background: #1e40af;
+    background: var(--btn-primary-hover-bg, #0C57A7);
   }
 `;
 
 export const UpNext = styled.footer<{ $dark?: boolean }>`
   align-items: center;
-  border: 1px solid ${({ $dark }) => $dark ? '#33373a' : '#e4e7ec'};
+  border: 1px solid ${strokeColor};
   border-radius: 10px;
   display: flex;
   gap: 10px;
@@ -111,7 +115,7 @@ export const UpNext = styled.footer<{ $dark?: boolean }>`
 
 export const UpNextThumbnail = styled.img<{ $dark?: boolean }>`
   background: ${({ $dark }) => $dark ? '#3a3f44' : '#eef2f6'};
-  border: 1px solid ${({ $dark }) => $dark ? '#33373a' : '#e4e7ec'};
+  border: 1px solid ${strokeColor};
   border-radius: 4px;
   display: block;
   flex: 0 0 auto;
@@ -180,7 +184,7 @@ export const ArrowButton = styled.button<{ $dark?: boolean }>`
 // Fixed above the scrolling notes, with the same 16 px inset as the BBB panel header and its separator line.
 export const CommandBar = styled.div<{ $dark?: boolean }>`
   align-items: center;
-  border-bottom: 1px solid ${({ $dark }) => $dark ? '#33373a' : 'var(--color-border, #B8C9D8)'};
+  border-bottom: 1px solid ${strokeColor};
   display: flex;
   flex: 0 0 auto;
   gap: 8px;
@@ -201,13 +205,13 @@ export const Counter = styled.span<{ $dark?: boolean }>`
 `;
 
 export const FontButtons = styled.div<{ $dark?: boolean }>`
-  border: 1px solid ${({ $dark }) => $dark ? '#3a3f44' : '#d0d5dd'};
+  border: 1px solid ${strokeColor};
   border-radius: 8px;
   display: inline-flex;
   overflow: hidden;
 
   button + button {
-    border-left: 1px solid ${({ $dark }) => $dark ? '#3a3f44' : '#d0d5dd'};
+    border-left: 1px solid ${strokeColor};
   }
 `;
 
@@ -235,7 +239,7 @@ export const FontButton = styled.button<{ $dark?: boolean }>`
 
 // Same frame as the font buttons, so the pop-out reads as part of one control group.
 export const PopOutButton = styled(IconButton)<{ $dark?: boolean }>`
-  border: 1px solid ${({ $dark }) => $dark ? '#3a3f44' : '#d0d5dd'};
+  border: 1px solid ${strokeColor};
   border-radius: 8px;
   box-sizing: border-box;
 `;
