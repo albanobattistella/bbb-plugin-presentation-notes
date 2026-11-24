@@ -11,7 +11,7 @@ import {
 import NotesView from '../notes-view/component';
 import {
   BringBackButton,
-  IconButton,
+  PopOutButton,
   Panel,
   PopOutMessage,
   StateMessage,
@@ -39,7 +39,7 @@ const SpeakerNotesPanel: React.FC<SpeakerNotesPanelProps> = ({
   const popup = React.useSyncExternalStore(subscribeToPopup, getPopupSnapshot);
 
   const popOutButton = (
-    <IconButton
+    <PopOutButton
       aria-label={message(messages, 'popOut', 'Pop out speaker notes')}
       data-test="speaker-notes-popout"
       onClick={() => openOrFocus(message(messages, 'popupTitle', 'Speaker notes'), panelRef.current?.getBoundingClientRect().width)}
@@ -47,7 +47,7 @@ const SpeakerNotesPanel: React.FC<SpeakerNotesPanelProps> = ({
       type="button"
     >
       <i className="icon-bbb-popout_window" aria-hidden="true" />
-    </IconButton>
+    </PopOutButton>
   );
 
   let replacement: React.ReactNode = null;

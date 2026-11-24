@@ -36,7 +36,7 @@ export const IconButton = styled.button<{ $dark?: boolean }>`
 export const Content = styled.div`
   flex: 1;
   overflow-y: auto;
-  padding: 24px 28px;
+  padding: 16px;
 `;
 
 export const SlideTitle = styled.h3`
@@ -104,7 +104,7 @@ export const UpNext = styled.footer<{ $dark?: boolean }>`
   border-radius: 10px;
   display: flex;
   gap: 12px;
-  margin: 12px;
+  margin: 12px 16px;
   min-height: 72px;
   padding: 10px 12px;
 `;
@@ -177,16 +177,22 @@ export const ArrowButton = styled.button<{ $dark?: boolean }>`
   }
 `;
 
-export const IndicatorRow = styled.div`
+// Fixed above the scrolling notes, with the same 16 px inset as the BBB panel header and its separator line.
+export const CommandBar = styled.div<{ $dark?: boolean }>`
   align-items: center;
+  border-bottom: 1px solid ${({ $dark }) => $dark ? '#33373a' : 'var(--color-border, #B8C9D8)'};
   display: flex;
+  flex: 0 0 auto;
   gap: 8px;
   justify-content: space-between;
-  margin: 0 0 12px;
+  padding: 12px 16px;
 `;
 
 export const Counter = styled.span<{ $dark?: boolean }>`
+  align-items: center;
   color: ${({ $dark }) => $dark ? '#aeb4bc' : '#667085'};
+  display: inline-flex;
+  height: 32px;
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -225,6 +231,13 @@ export const FontButton = styled.button<{ $dark?: boolean }>`
     cursor: not-allowed;
     opacity: 0.35;
   }
+`;
+
+// Same frame as the font buttons, so the pop-out reads as part of one control group.
+export const PopOutButton = styled(IconButton)<{ $dark?: boolean }>`
+  border: 1px solid ${({ $dark }) => $dark ? '#3a3f44' : '#d0d5dd'};
+  border-radius: 8px;
+  box-sizing: border-box;
 `;
 
 export const IndicatorActions = styled.div`

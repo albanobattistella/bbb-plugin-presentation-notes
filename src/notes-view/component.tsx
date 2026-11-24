@@ -20,12 +20,12 @@ import {
   SPEAKER_NOTES_SUBSCRIPTION,
 } from '../speaker-notes-panel/queries';
 import {
+  CommandBar,
   Content,
   Counter,
   FontButton,
   FontButtons,
   IndicatorActions,
-  IndicatorRow,
   SlideTitle,
   StateMessage,
 } from '../speaker-notes-panel/styles';
@@ -136,40 +136,40 @@ const NotesView: React.FC<NotesViewProps> = ({
 
   return (
     <>
+      <CommandBar $dark={dark} data-test={`${testIdPrefix}-command-bar`}>
+        <Counter $dark={dark} data-test={`${testIdPrefix}-counter`}>
+          {currentPage ? slideOfTotal(messages, currentPage.num, currentPage.totalPages) : ''}
+        </Counter>
+        <IndicatorActions data-test={`${testIdPrefix}-header-actions`}>
+          <FontButtons $dark={dark}>
+            <FontButton
+              $dark={dark}
+              aria-label={message(messages, 'decreaseFont', 'Decrease font size')}
+              data-test={`${testIdPrefix}-font-decrease`}
+              disabled={!canDecrease(fontSize)}
+              onClick={decreaseFontSize}
+              title={message(messages, 'decreaseFont', 'Decrease font size')}
+              type="button"
+            >
+              <i className="icon-bbb-text_decrease" aria-hidden="true" />
+            </FontButton>
+            <FontButton
+              $dark={dark}
+              aria-label={message(messages, 'increaseFont', 'Increase font size')}
+              data-test={`${testIdPrefix}-font-increase`}
+              disabled={!canIncrease(fontSize)}
+              onClick={increaseFontSize}
+              title={message(messages, 'increaseFont', 'Increase font size')}
+              type="button"
+            >
+              <i className="icon-bbb-text_increase" aria-hidden="true" />
+            </FontButton>
+          </FontButtons>
+          {indicatorAction}
+        </IndicatorActions>
+      </CommandBar>
       <Content data-test={`${testIdPrefix}-content`}>
         {notice}
-        <IndicatorRow>
-          <Counter $dark={dark} data-test={`${testIdPrefix}-counter`}>
-            {currentPage ? slideOfTotal(messages, currentPage.num, currentPage.totalPages) : ''}
-          </Counter>
-          <IndicatorActions data-test={`${testIdPrefix}-header-actions`}>
-            <FontButtons $dark={dark}>
-              <FontButton
-                $dark={dark}
-                aria-label={message(messages, 'decreaseFont', 'Decrease font size')}
-                data-test={`${testIdPrefix}-font-decrease`}
-                disabled={!canDecrease(fontSize)}
-                onClick={decreaseFontSize}
-                title={message(messages, 'decreaseFont', 'Decrease font size')}
-                type="button"
-              >
-                <i className="icon-bbb-text_decrease" aria-hidden="true" />
-              </FontButton>
-              <FontButton
-                $dark={dark}
-                aria-label={message(messages, 'increaseFont', 'Increase font size')}
-                data-test={`${testIdPrefix}-font-increase`}
-                disabled={!canIncrease(fontSize)}
-                onClick={increaseFontSize}
-                title={message(messages, 'increaseFont', 'Increase font size')}
-                type="button"
-              >
-                <i className="icon-bbb-text_increase" aria-hidden="true" />
-              </FontButton>
-            </FontButtons>
-            {indicatorAction}
-          </IndicatorActions>
-        </IndicatorRow>
         {replacement || renderContent()}
       </Content>
       {currentPage && (
