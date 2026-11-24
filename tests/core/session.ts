@@ -77,8 +77,13 @@ export const createAndJoinMeeting = async (page: Page): Promise<MeetingSession> 
 export const uploadPresentation = async (page: Page, fixture: string): Promise<void> => {
   await page.locator('button[data-test="mediaAreaButton"]').click();
   await page.locator('div[data-test="managePresentations"]').click();
+  const thumbnails = page.locator('button[data-test="presentationThumbnail"]');
+  const before = await thumbnails.count();
   await page.locator('div#upload-modal input[type="file"]').setInputFiles(fixture);
-  await page.locator('button[data-test="sharePresentationButton"]').click({ timeout: 90_000 });
+  // Share stays disabled until the converted presentation is selected
+  await expect(thumbnails).toHaveCount(before + 1, { timeout: 90_000 });
+  await thumbnails.nth(before).click();
+  await page.locator('button[data-test="sharePresentationButton"]').click();
 };
 
 export const openSpeakerNotesPanel = async (page: Page): Promise<void> => {
