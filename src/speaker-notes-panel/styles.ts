@@ -103,10 +103,10 @@ export const UpNext = styled.footer<{ $dark?: boolean }>`
   border: 1px solid ${({ $dark }) => $dark ? '#33373a' : '#e4e7ec'};
   border-radius: 10px;
   display: flex;
-  gap: 12px;
+  gap: 10px;
   margin: 12px 16px;
   min-height: 72px;
-  padding: 10px 12px;
+  padding: 10px;
 `;
 
 export const UpNextThumbnail = styled.img<{ $dark?: boolean }>`
