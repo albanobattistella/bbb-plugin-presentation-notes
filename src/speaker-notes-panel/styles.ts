@@ -9,9 +9,9 @@ export const Panel = styled.section`
   width: 100%;
 `;
 
-export const Header = styled.header`
+export const Header = styled.header<{ $dark?: boolean }>`
   align-items: center;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid ${({ $dark }) => $dark ? '#33373a' : '#e5e7eb'};
   display: flex;
   justify-content: flex-end;
   min-height: 44px;
@@ -23,7 +23,7 @@ export const HeaderActions = styled.div`
   gap: 4px;
 `;
 
-export const IconButton = styled.button`
+export const IconButton = styled.button<{ $dark?: boolean }>`
   align-items: center;
   background: transparent;
   border: 0;
@@ -37,8 +37,8 @@ export const IconButton = styled.button`
   width: 32px;
 
   &:hover:not(:disabled), &:focus-visible {
-    background: #eef2f6;
-    color: #1d4ed8;
+    background: ${({ $dark }) => $dark ? '#2b2f33' : '#eef2f6'};
+    color: ${({ $dark }) => $dark ? '#93c5fd' : '#1d4ed8'};
   }
 
   &:disabled {
@@ -53,11 +53,58 @@ export const Content = styled.div`
   padding: 24px 28px;
 `;
 
-export const SlideHeading = styled.h3`
+export const SlideHeading = styled.div`
+  margin: 0 0 18px;
+`;
+
+export const SlideLabel = styled.div<{ $dark?: boolean }>`
+  color: ${({ $dark }) => $dark ? '#aeb4bc' : '#667085'};
+  font-size: 13px;
+  line-height: 1.4;
+`;
+
+export const SlideTitle = styled.h3`
   color: inherit;
   font-size: 16px;
-  font-weight: 500;
-  margin: 0 0 18px;
+  font-weight: 600;
+  line-height: 1.35;
+  margin: 2px 0 0;
+`;
+
+export const ModeToggle = styled.div<{ $dark?: boolean }>`
+  background: ${({ $dark }) => $dark ? '#26292b' : '#f2f4f7'};
+  border-radius: 6px;
+  display: inline-flex;
+  gap: 2px;
+  margin: 0 0 14px;
+  padding: 2px;
+`;
+
+export const ModeButton = styled.button<{ $dark?: boolean; $selected: boolean }>`
+  background: ${({ $dark, $selected }) => {
+    if (!$selected) return 'transparent';
+    return $dark ? '#3a3f44' : '#ffffff';
+  }};
+  border: 0;
+  border-radius: 4px;
+  box-shadow: ${({ $selected }) => $selected ? '0 1px 2px rgba(16, 24, 40, 0.12)' : 'none'};
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  padding: 4px 12px;
+`;
+
+export const TitleBar = styled.div<{ $dark?: boolean }>`
+  align-items: center;
+  border-bottom: 1px solid ${({ $dark }) => $dark ? '#33373a' : '#e5e7eb'};
+  display: flex;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  min-height: 52px;
+  padding: 0 16px;
+  text-transform: uppercase;
 `;
 
 export const StateMessage = styled.p`

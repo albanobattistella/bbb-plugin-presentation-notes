@@ -54,10 +54,18 @@ export const openOrFocus = (title: string, width = 520): void => {
   popup.document.title = title;
   const charset = popup.document.createElement('meta');
   charset.setAttribute('charset', 'utf-8');
-  const fonts = popup.document.createElement('link');
-  fonts.rel = 'stylesheet';
-  fonts.href = new URL('/html5client/stylesheets/fonts.css', window.location.origin).toString();
-  popup.document.head.replaceChildren(charset, fonts);
+  const stylesheet = (path: string) => {
+    const link = popup.document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = new URL(path, window.location.origin).toString();
+    return link;
+  };
+  // Same text fonts and icon font as the meeting, so the pop-out uses the panel's icons.
+  popup.document.head.replaceChildren(
+    charset,
+    stylesheet('/html5client/stylesheets/fonts.css'),
+    stylesheet('/html5client/stylesheets/bbb-icons.css'),
+  );
   const root = popup.document.createElement('div');
   root.id = 'presentation-notes-popup-root';
   popup.document.body.replaceChildren(root);

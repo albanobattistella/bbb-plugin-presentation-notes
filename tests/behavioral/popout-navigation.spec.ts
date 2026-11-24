@@ -69,12 +69,6 @@ test.describe('speaker notes pop-out navigation', () => {
       await popup.locator(elements.popupPrevious).click();
       await expect.poll(() => meetingSlide(page)).toBe('2');
 
-      // Keys typed in the reading settings keep their meaning
-      await popup.locator(elements.popupSettingsButton).click();
-      await popup.getByLabel('Font size').focus();
-      await popup.keyboard.press('ArrowRight');
-      await popup.waitForTimeout(1000);
-      expect(await meetingSlide(page)).toBe('2');
     } finally { await session.end(); }
   });
 
@@ -106,8 +100,10 @@ test.describe('speaker notes pop-out navigation', () => {
       await openSpeakerNotesPanel(page);
       const popup = await openPopup(page);
       const actions = popup.locator(elements.popupHeaderActions);
-      await expect(actions.locator('button')).toHaveCount(2);
-      await expect(actions.locator(elements.popupSettingsButton)).toHaveCount(1);
+      await expect(actions.locator('button')).toHaveCount(3);
+      await expect(actions.locator(elements.popupFontDecrease)).toHaveCount(1);
+      await expect(actions.locator(elements.popupFontIncrease)).toHaveCount(1);
+      await expect(actions.locator('i.icon-bbb-exit_fullscreen')).toHaveCSS('font-family', /bbb-icons/);
       const actionsBox = await actions.boundingBox();
       expect(actionsBox && actionsBox.x + actionsBox.width).toBeGreaterThan(480);
 
@@ -118,21 +114,17 @@ test.describe('speaker notes pop-out navigation', () => {
     } finally { await session.end(); }
   });
 
-  test('the reading color applies to the notes, not to the slide title', async ({ page }) => {
+  test('the pop-out shows the panel title bar and the same header actions', async ({ page }) => {
     const session = await createAndJoinMeeting(page);
     try {
       await uploadPresentation(page, fixture);
       await openSpeakerNotesPanel(page);
       const popup = await openPopup(page);
-      await popup.locator(elements.popupSettingsButton).click();
-      await popup.getByLabel('Automatic').uncheck();
-      await popup.getByLabel('Text color').fill('#b91c1c');
-      await expect(popup.locator(elements.popupText)).toHaveCSS('color', 'rgb(185, 28, 28)');
-      await expect(popup.locator(elements.popupHeading)).toHaveCSS('color', 'rgb(31, 41, 55)');
-    } finally {
-      await page.evaluate(() => localStorage.removeItem('bbb-plugin-presentation-notes.settings.v1'));
-      await session.end();
-    }
+      await expect(popup.locator(elements.popupTitleBar)).toHaveText('SPEAKER NOTES');
+      await expect(popup.locator(elements.popupFontDecrease).locator('i')).toHaveClass(/icon-bbb-text_decrease/);
+      await expect(popup.locator(elements.popupFontIncrease).locator('i')).toHaveClass(/icon-bbb-text_increase/);
+      await expect(page.locator(elements.fontIncrease).locator('i')).toHaveClass(/icon-bbb-text_increase/);
+    } finally { await session.end(); }
   });
 
   test('the pop-out navigation follows the dark theme', async ({ page }) => {

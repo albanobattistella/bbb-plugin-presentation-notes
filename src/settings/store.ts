@@ -1,55 +1,57 @@
+// Font size of the speaker notes, shared by the side panel and the pop-out and saved in the browser.
+// The key keeps its v1 name so the size saved by earlier versions is kept; their family and color are ignored.
 export const STORAGE_KEY = 'bbb-plugin-presentation-notes.settings.v1';
 export const MIN_FONT_SIZE = 10;
-export const MAX_FONT_SIZE = 48;
-export type FontFamily = 'default' | 'sans-serif' | 'serif' | 'monospace';
-export interface ReadingSettings { family: FontFamily; size: number; color: 'auto' | string }
-export interface StoredSettings extends ReadingSettings { version: 1 }
-export const DEFAULT_SETTINGS: ReadingSettings = { family: 'default', size: 14, color: 'auto' };
+export const MAX_FONT_SIZE = 32;
+export const DEFAULT_FONT_SIZE = 14;
+export const FONT_SIZE_STEP = 2;
 
-const families: FontFamily[] = ['default', 'sans-serif', 'serif', 'monospace'];
-const isColor = (value: unknown): value is string => typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value);
-export const validateSettings = (value: unknown): ReadingSettings => {
-  if (!value || typeof value !== 'object') return { ...DEFAULT_SETTINGS };
-  const source = value as Record<string, unknown>;
-  if ('version' in source && source.version !== 1) return { ...DEFAULT_SETTINGS };
-  const numericSize = typeof source.size === 'number' && Number.isInteger(source.size)
-    ? Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, source.size)) : DEFAULT_SETTINGS.size;
-  return {
-    family: typeof source.family === 'string' && families.includes(source.family as FontFamily) ? source.family as FontFamily : DEFAULT_SETTINGS.family,
-    size: numericSize,
-    color: source.color === 'auto' || isColor(source.color) ? source.color : DEFAULT_SETTINGS.color,
-  };
-};
+export const validateFontSize = (value: unknown): number => (
+  typeof value === 'number' && Number.isInteger(value)
+    ? Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, value))
+    : DEFAULT_FONT_SIZE
+);
 
 export interface StorageLike { getItem(key: string): string | null; setItem(key: string, value: string): void }
-export const readSettings = (storage: StorageLike): ReadingSettings => {
-  try { const value = storage.getItem(STORAGE_KEY); return value ? validateSettings(JSON.parse(value)) : { ...DEFAULT_SETTINGS }; } catch { return { ...DEFAULT_SETTINGS }; }
+
+export const readFontSize = (storage: StorageLike): number => {
+  try {
+    const value = storage.getItem(STORAGE_KEY);
+    if (!value) return DEFAULT_FONT_SIZE;
+    const parsed = JSON.parse(value) as Record<string, unknown> | null;
+    if (!parsed || typeof parsed !== 'object' || ('version' in parsed && parsed.version !== 1)) return DEFAULT_FONT_SIZE;
+    return validateFontSize(parsed.size);
+  } catch {
+    return DEFAULT_FONT_SIZE;
+  }
 };
-export const writeSettings = (storage: StorageLike, settings: ReadingSettings): void => {
-  try { storage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, ...settings })); } catch { /* Keep in-memory settings when storage is blocked. */ }
+
+export const writeFontSize = (storage: StorageLike, size: number): void => {
+  try { storage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, size })); } catch { /* Keep the in-memory size when storage is blocked. */ }
 };
 
 export const storageFromWindow = (target: { localStorage: StorageLike } | undefined): StorageLike | null => {
   if (!target) return null;
   try { return target.localStorage; } catch { return null; }
 };
+
 const browserStorage = (): StorageLike | null => storageFromWindow(typeof window === 'undefined' ? undefined : window);
 const initialStorage = browserStorage();
-let current = initialStorage ? readSettings(initialStorage) : { ...DEFAULT_SETTINGS };
+let current = initialStorage ? readFontSize(initialStorage) : DEFAULT_FONT_SIZE;
 const listeners = new Set<() => void>();
-export const subscribe = (listener: () => void): (() => void) => { listeners.add(listener); return () => listeners.delete(listener); };
-export const getSnapshot = (): ReadingSettings => current;
-export const setSettings = (settings: ReadingSettings): void => {
-  current = validateSettings(settings);
+
+export const subscribe = (listener: () => void): (() => void) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
+export const getSnapshot = (): number => current;
+export const setFontSize = (size: number): void => {
+  current = validateFontSize(size);
   const storage = browserStorage();
-  if (storage) writeSettings(storage, current);
+  if (storage) writeFontSize(storage, current);
   listeners.forEach((listener) => listener());
 };
-export const resetSettings = (): void => setSettings({ ...DEFAULT_SETTINGS });
-
-export const FONT_STACKS: Record<FontFamily, string> = {
-  default: '"Source Sans Pro", Arial, sans-serif',
-  'sans-serif': 'Arial, Helvetica, sans-serif',
-  serif: 'Georgia, "Times New Roman", serif',
-  monospace: '"Courier New", Courier, monospace',
-};
+export const canIncrease = (size: number): boolean => size < MAX_FONT_SIZE;
+export const canDecrease = (size: number): boolean => size > MIN_FONT_SIZE;
+export const increaseFontSize = (): void => setFontSize(current + FONT_SIZE_STEP);
+export const decreaseFontSize = (): void => setFontSize(current - FONT_SIZE_STEP);

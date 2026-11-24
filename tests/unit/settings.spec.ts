@@ -1,28 +1,48 @@
 import { expect, test } from '@playwright/test';
-import { DEFAULT_SETTINGS, readSettings, resetSettings, setSettings, storageFromWindow, STORAGE_KEY, validateSettings, writeSettings } from '../../src/settings/store';
+import {
+  canDecrease, canIncrease, DEFAULT_FONT_SIZE, decreaseFontSize, FONT_SIZE_STEP, getSnapshot, increaseFontSize,
+  MAX_FONT_SIZE, MIN_FONT_SIZE, readFontSize, setFontSize, storageFromWindow, STORAGE_KEY, validateFontSize, writeFontSize,
+} from '../../src/settings/store';
 
 const storage = (value: string | null = null) => ({ value, getItem: () => value, setItem(_key: string, next: string) { this.value = next; } });
-test('uses defaults for missing, malformed, or unknown versions', () => {
-  expect(readSettings(storage())).toEqual(DEFAULT_SETTINGS);
-  expect(readSettings(storage('{'))).toEqual(DEFAULT_SETTINGS);
-  expect(validateSettings({ version: 2, size: 20 })).toEqual(DEFAULT_SETTINGS);
+
+test('reads the saved size and ignores the old family and color fields', () => {
+  expect(readFontSize(storage())).toBe(DEFAULT_FONT_SIZE);
+  expect(readFontSize(storage('{'))).toBe(DEFAULT_FONT_SIZE);
+  expect(readFontSize(storage('{"version":1,"family":"serif","size":20,"color":"#123456"}'))).toBe(20);
+  expect(readFontSize(storage('{"version":2,"size":20}'))).toBe(DEFAULT_FONT_SIZE);
 });
-test('validates fields independently and clamps integer sizes', () => {
-  expect(validateSettings({ version: 1, family: 'Comic', size: 5, color: 'blue', extra: true })).toEqual({ family: 'default', size: 10, color: 'auto' });
-  expect(validateSettings({ family: 'serif', size: 99, color: '#12aBcF' })).toEqual({ family: 'serif', size: 48, color: '#12aBcF' });
-  expect(validateSettings({ size: 'x' })).toEqual(DEFAULT_SETTINGS);
+test('clamps sizes to the supported range and rejects non-integers', () => {
+  expect(validateFontSize(4)).toBe(MIN_FONT_SIZE);
+  expect(validateFontSize(99)).toBe(MAX_FONT_SIZE);
+  expect(validateFontSize(15.5)).toBe(DEFAULT_FONT_SIZE);
+  expect(validateFontSize('20')).toBe(DEFAULT_FONT_SIZE);
+  expect([MIN_FONT_SIZE, DEFAULT_FONT_SIZE, MAX_FONT_SIZE, FONT_SIZE_STEP]).toEqual([10, 14, 32, 2]);
 });
-test('survives blocked storage and keeps in-memory updates', () => {
+test('steps the size and stops at the limits', () => {
+  setFontSize(DEFAULT_FONT_SIZE);
+  increaseFontSize();
+  expect(getSnapshot()).toBe(16);
+  decreaseFontSize();
+  decreaseFontSize();
+  expect(getSnapshot()).toBe(12);
+  setFontSize(MAX_FONT_SIZE);
+  expect(canIncrease(getSnapshot())).toBe(false);
+  increaseFontSize();
+  expect(getSnapshot()).toBe(MAX_FONT_SIZE);
+  setFontSize(MIN_FONT_SIZE);
+  expect(canDecrease(getSnapshot())).toBe(false);
+  decreaseFontSize();
+  expect(getSnapshot()).toBe(MIN_FONT_SIZE);
+  setFontSize(DEFAULT_FONT_SIZE);
+});
+test('survives blocked storage and keeps the in-memory size', () => {
   const blocked = { getItem() { throw new DOMException('blocked', 'SecurityError'); }, setItem() { throw new DOMException('blocked', 'SecurityError'); } };
-  expect(readSettings(blocked)).toEqual(DEFAULT_SETTINGS);
-  expect(() => writeSettings(blocked, { family: 'serif', size: 20, color: 'auto' })).not.toThrow();
-  setSettings({ family: 'serif', size: 20, color: '#123456' });
-  resetSettings();
-  expect(STORAGE_KEY).toContain('.v1');
-});
-test('survives a localStorage property getter throwing SecurityError', () => {
+  expect(readFontSize(blocked)).toBe(DEFAULT_FONT_SIZE);
+  expect(() => writeFontSize(blocked, 20)).not.toThrow();
   const blockedWindow = Object.defineProperty({}, 'localStorage', {
     get() { throw new DOMException('blocked', 'SecurityError'); },
   }) as { localStorage: Storage };
   expect(storageFromWindow(blockedWindow)).toBeNull();
+  expect(STORAGE_KEY).toBe('bbb-plugin-presentation-notes.settings.v1');
 });
