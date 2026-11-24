@@ -141,9 +141,11 @@ export const UpNextTitle = styled.span`
   font-size: 14px;
   font-weight: 600;
   line-height: 1.3;
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 `;
 
 export const ArrowButtons = styled.div`
