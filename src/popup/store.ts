@@ -33,6 +33,16 @@ export const subscribe = (listener: () => void): (() => void) => {
 
 export const getSnapshot = (): PopupState => state;
 
+// The @font-face rules of the BBB icon font in a document, with their font URLs made absolute.
+export const iconFontFaceRules = (source: Document): string => Array.from(source.styleSheets).flatMap((sheet) => {
+  let rules: CSSRule[];
+  try { rules = Array.from(sheet.cssRules); } catch { return []; }
+  const base = sheet.href || source.baseURI;
+  return rules
+    .filter((rule) => rule.cssText.startsWith('@font-face') && rule.cssText.includes('bbb-icons'))
+    .map((rule) => rule.cssText.replace(/url\("([^"]+)"\)/g, (_match, url: string) => `url("${new URL(url, base).toString()}")`));
+}).join('\n');
+
 export const openOrFocus = (title: string, width = 520): void => {
   if (state.window && !state.window.closed) {
     state.window.focus();
@@ -60,11 +70,15 @@ export const openOrFocus = (title: string, width = 520): void => {
     link.href = new URL(path, window.location.origin).toString();
     return link;
   };
-  // Same text fonts and icon font as the meeting, so the pop-out uses the panel's icons.
+  // Same text fonts and icon classes as the meeting, so the pop-out uses the panel's icons. The meeting
+  // declares the icon font face in an inline style, so that rule is copied over with absolute URLs.
+  const iconFontFaces = popup.document.createElement('style');
+  iconFontFaces.textContent = iconFontFaceRules(document);
   popup.document.head.replaceChildren(
     charset,
     stylesheet('/html5client/stylesheets/fonts.css'),
     stylesheet('/html5client/stylesheets/bbb-icons.css'),
+    iconFontFaces,
   );
   const root = popup.document.createElement('div');
   root.id = 'presentation-notes-popup-root';

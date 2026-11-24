@@ -123,6 +123,9 @@ test.describe('speaker notes pop-out navigation', () => {
       await expect(popup.locator(elements.popupTitleBar)).toHaveText('SPEAKER NOTES');
       await expect(popup.locator(elements.popupFontDecrease).locator('i')).toHaveClass(/icon-bbb-text_decrease/);
       await expect(popup.locator(elements.popupFontIncrease).locator('i')).toHaveClass(/icon-bbb-text_increase/);
+      // The icon font itself is loaded in the pop-out, so the icons are drawn and not blank
+      await expect.poll(() => popup.evaluate(() => Array.from(document.fonts)
+        .some((face) => face.family.replace(/"/g, '') === 'bbb-icons' && face.status === 'loaded'))).toBe(true);
       await expect(page.locator(elements.fontIncrease).locator('i')).toHaveClass(/icon-bbb-text_increase/);
     } finally { await session.end(); }
   });
