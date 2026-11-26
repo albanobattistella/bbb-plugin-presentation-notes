@@ -4,6 +4,7 @@ export interface SpeakerNotePage {
   num: number;
   speakerNotes: string;
   speakerNotesJson: unknown;
+  slideTitle?: string | null;
 }
 
 export interface SpeakerNotesData {

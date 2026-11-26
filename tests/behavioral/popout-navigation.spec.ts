@@ -42,13 +42,13 @@ test.describe('speaker notes pop-out navigation', () => {
       const popup = await openPopup(page);
 
       await expect(popup.locator(elements.popupNavigator)).toBeVisible();
-      await expect(popup.locator(elements.popupCounter)).toHaveText(await page.locator(elements.counter).innerText());
+      await expect(popup.locator(elements.popupCounter)).toHaveText(await page.locator(elements.counter).textContent() ?? '');
       await expect(popup.locator(elements.popupPrevious)).toBeDisabled();
 
       await popup.locator(elements.popupNext).click();
       await expect.poll(() => meetingSlide(page)).toBe('2');
-      await expect(popup.locator(elements.popupHeading)).toContainText('2');
-      await expect(popup.locator(elements.popupCounter)).toHaveText(await page.locator(elements.counter).innerText());
+      await expect(popup.locator(elements.popupHeading)).toHaveText('Slide 2 of 11');
+      await expect(popup.locator(elements.popupCounter)).toHaveText(await page.locator(elements.counter).textContent() ?? '');
 
       // Like the buttons, a key moves once the neighbouring slide is known
       const press = async (key: string, expected: string) => {
@@ -56,7 +56,7 @@ test.describe('speaker notes pop-out navigation', () => {
         await expect(popup.locator(elements.popupPrevious)).toBeEnabled();
         await popup.keyboard.press(key);
         await expect.poll(() => meetingSlide(page)).toBe(expected);
-        await expect(popup.locator(elements.popupHeading)).toContainText(expected);
+        await expect(popup.locator(elements.popupHeading)).toHaveText(`Slide ${expected} of 11`);
       };
       await popup.locator(elements.popupHeading).click();
       await press('ArrowRight', '3');
@@ -69,12 +69,6 @@ test.describe('speaker notes pop-out navigation', () => {
       await popup.locator(elements.popupPrevious).click();
       await expect.poll(() => meetingSlide(page)).toBe('2');
 
-      // Keys typed in the reading settings keep their meaning
-      await popup.locator(elements.popupSettingsButton).click();
-      await popup.getByLabel('Font size').focus();
-      await popup.keyboard.press('ArrowRight');
-      await popup.waitForTimeout(1000);
-      expect(await meetingSlide(page)).toBe('2');
     } finally { await session.end(); }
   });
 
@@ -85,10 +79,10 @@ test.describe('speaker notes pop-out navigation', () => {
       await uploadPresentation(page, fixture);
       await openSpeakerNotesPanel(second.page);
       const popup = await openPopup(second.page);
-      await expect(popup.locator(elements.popupCounter)).toHaveText(await second.page.locator(elements.counter).innerText());
+      await expect(popup.locator(elements.popupCounter)).toHaveText(await second.page.locator(elements.counter).textContent() ?? '');
       await expect(popup.locator(elements.popupPrevious)).toBeDisabled();
       await expect(popup.locator(elements.popupNext)).toBeDisabled();
-      await expect(popup.locator(`${elements.popupNavigator} img`)).toHaveCount(0);
+      await expect(popup.locator(`${elements.popupUpNext} img`)).toHaveCount(0);
       await popup.locator(elements.popupHeading).click();
       await popup.keyboard.press('ArrowRight');
       await popup.waitForTimeout(1000);
@@ -107,7 +101,10 @@ test.describe('speaker notes pop-out navigation', () => {
       const popup = await openPopup(page);
       const actions = popup.locator(elements.popupHeaderActions);
       await expect(actions.locator('button')).toHaveCount(2);
-      await expect(actions.locator(elements.popupSettingsButton)).toHaveCount(1);
+      await expect(actions.locator(elements.popupFontDecrease)).toHaveCount(1);
+      await expect(actions.locator(elements.popupFontIncrease)).toHaveCount(1);
+      await expect(popup.locator(elements.popupTitleBar).locator(elements.popupBringBack)).toHaveCount(1);
+      await expect(popup.locator(elements.popupBringBack).locator('i.icon-bbb-exit_fullscreen')).toHaveCSS('font-family', /bbb-icons/);
       const actionsBox = await actions.boundingBox();
       expect(actionsBox && actionsBox.x + actionsBox.width).toBeGreaterThan(480);
 
@@ -118,21 +115,20 @@ test.describe('speaker notes pop-out navigation', () => {
     } finally { await session.end(); }
   });
 
-  test('the reading color applies to the notes, not to the slide title', async ({ page }) => {
+  test('the pop-out shows the panel title bar and the same header actions', async ({ page }) => {
     const session = await createAndJoinMeeting(page);
     try {
       await uploadPresentation(page, fixture);
       await openSpeakerNotesPanel(page);
       const popup = await openPopup(page);
-      await popup.locator(elements.popupSettingsButton).click();
-      await popup.getByLabel('Automatic').uncheck();
-      await popup.getByLabel('Text color').fill('#b91c1c');
-      await expect(popup.locator(elements.popupText)).toHaveCSS('color', 'rgb(185, 28, 28)');
-      await expect(popup.locator(elements.popupHeading)).toHaveCSS('color', 'rgb(31, 41, 55)');
-    } finally {
-      await page.evaluate(() => localStorage.removeItem('bbb-plugin-presentation-notes.settings.v1'));
-      await session.end();
-    }
+      await expect(popup.locator(elements.popupTitleBar)).toHaveText('SPEAKER NOTES');
+      await expect(popup.locator(elements.popupFontDecrease).locator('i')).toHaveClass(/icon-bbb-text_decrease/);
+      await expect(popup.locator(elements.popupFontIncrease).locator('i')).toHaveClass(/icon-bbb-text_increase/);
+      // The icon font itself is loaded in the pop-out, so the icons are drawn and not blank
+      await expect.poll(() => popup.evaluate(() => Array.from(document.fonts)
+        .some((face) => face.family.replace(/"/g, '') === 'bbb-icons' && face.status === 'loaded'))).toBe(true);
+      await expect(page.locator(elements.fontIncrease).locator('i')).toHaveClass(/icon-bbb-text_increase/);
+    } finally { await session.end(); }
   });
 
   test('the pop-out navigation follows the dark theme', async ({ page }) => {
@@ -141,11 +137,11 @@ test.describe('speaker notes pop-out navigation', () => {
       await uploadPresentation(page, fixture);
       await openSpeakerNotesPanel(page);
       const popup = await openPopup(page);
-      await expect(popup.locator(elements.popupNavigator)).toHaveCSS('background-color', 'rgb(246, 247, 251)');
+      await expect(popup.locator(elements.popupUpNext)).toHaveCSS('border-color', 'rgb(184, 201, 216)');
       await setTheme(page, true);
-      await expect(popup.locator(elements.popupNavigator)).toHaveCSS('background-color', 'rgb(38, 41, 43)');
-      await expect(popup.locator(elements.popupCounter)).toHaveCSS('color', 'rgb(229, 231, 235)');
-      await expect(popup.locator(`${elements.popupNavigator} img`).first()).toHaveCSS('background-color', 'rgb(58, 63, 68)');
+      await expect(popup.locator(elements.popupUpNext)).toHaveCSS('border-color', 'rgb(51, 55, 58)');
+      await expect(popup.locator(elements.popupCounter)).toHaveCSS('color', 'rgb(174, 180, 188)');
+      await expect(popup.locator(`${elements.popupUpNext} img`)).toHaveCSS('background-color', 'rgb(58, 63, 68)');
     } finally { await session.end(); }
   });
 });

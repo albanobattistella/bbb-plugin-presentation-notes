@@ -6,6 +6,20 @@ export const SPEAKER_NOTES_SUBSCRIPTION = `
       num
       speakerNotes
       speakerNotesJson
+      slideTitle
+    }
+  }
+`;
+
+export const NEXT_NOTES_SUBSCRIPTION = `
+  subscription NextSpeakerNotes($presentationId: String!, $num: Int!) {
+    pres_page_speakerNotes(where: {presentationId: {_eq: $presentationId}, num: {_eq: $num}}) {
+      presentationId
+      pageId
+      num
+      speakerNotes
+      speakerNotesJson
+      slideTitle
     }
   }
 `;
