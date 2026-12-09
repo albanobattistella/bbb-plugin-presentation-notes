@@ -19,6 +19,7 @@
     "lint": "eslint ./src/*",
     "lint:fix": "npm run lint -- --fix",
     "lint:watch": "watch 'yarn lint'",
+    "publish-plugin:dev": "bash scripts/copy-plugin-to-container.sh",
     "test": "playwright test"
   },
   "browserslist": {

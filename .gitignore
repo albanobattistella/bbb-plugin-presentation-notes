@@ -3,3 +3,5 @@ dist-tsc/
 node_modules/
 playwright-report/
 test-results/
+.env
+scripts/.env

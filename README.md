@@ -27,6 +27,35 @@ The above command will generate the `dist` folder, containing the bundled
 JavaScript file. This file can be hosted on an internal HTTPS server along
 with its `manifest.json`.
 
+## Deploying for development
+
+To publish a local build into a running BigBlueButton container, copy the
+root environment template, set the container name, build, and publish:
+
+```bash
+cp .env.template .env
+npm run build-bundle
+npm run publish-plugin:dev
+```
+
+The container name can also be passed directly:
+
+```bash
+npm run publish-plugin:dev -- bbb-local-container
+```
+
+The manifest is then available at
+`https://<bbb-host>/plugins/bbb-plugin-presentation-notes/manifest.json`.
+
+For a remote development server, copy `scripts/.env.template` to
+`scripts/.env`, fill in the SSH destination, and run:
+
+```bash
+./scripts/deploy-remote.sh
+```
+
+See [`scripts/README.md`](./scripts/README.md) for details.
+
 ## Testing
 
 The Playwright test runs against a live BigBlueButton server with this plugin
