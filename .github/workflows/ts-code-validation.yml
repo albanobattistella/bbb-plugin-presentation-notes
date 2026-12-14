@@ -1,0 +1,24 @@
+name: Typescript - validate code (eslint)
+# Temporarily disabled on PRs: src/ still has ESLint errors to fix.
+# Restore `on: [pull_request]` once `npm run lint` passes.
+on: [workflow_dispatch]
+
+permissions:
+  contents: read
+jobs:
+  ts-code-validation:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Merge branches
+        uses: ./.github/actions/merge-branches
+      - name: install node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+      - name: run npm install
+        run: npm install
+      - name: typescript code validation with eslint
+        run: npm run lint

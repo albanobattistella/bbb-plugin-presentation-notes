@@ -1,6 +1,6 @@
 {
   "name": "bbb-plugin-presentation-notes",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "license": "UNLICENSED",
   "main": "./src/index.tsx",
