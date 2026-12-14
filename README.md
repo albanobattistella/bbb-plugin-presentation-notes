@@ -1,4 +1,4 @@
-# Private BigBlueButton Plugin
+# Presentation Notes Plugin
 
 > **NOTICE — Private & Proprietary.** This repository contains a private,
 > proprietary BigBlueButton plugin owned by BigBlueButton Inc. It is **not**
@@ -8,7 +8,10 @@
 
 ## Description
 
-_A brief description of the plugin (purpose, screenshots, short video)._
+Displays the current slide's speaker notes in a private side panel for the
+presenter and moderators. Presenters can move the meeting presentation to the
+previous or next slide from the panel; other moderators receive read-only
+notes and slide position.
 
 ## Building the Plugin
 
@@ -23,6 +26,49 @@ npm run build-bundle
 The above command will generate the `dist` folder, containing the bundled
 JavaScript file. This file can be hosted on an internal HTTPS server along
 with its `manifest.json`.
+
+## Deploying for development
+
+To publish a local build into a running BigBlueButton container, copy the
+root environment template, set the container name, build, and publish:
+
+```bash
+cp .env.template .env
+npm run build-bundle
+npm run publish-plugin:dev
+```
+
+The container name can also be passed directly:
+
+```bash
+npm run publish-plugin:dev -- bbb-local-container
+```
+
+The manifest is then available at
+`https://<bbb-host>/plugins/bbb-plugin-presentation-notes/manifest.json`.
+
+For a remote development server, copy `scripts/.env.template` to
+`scripts/.env`, fill in the SSH destination, and run:
+
+```bash
+./scripts/deploy-remote.sh
+```
+
+See [`scripts/README.md`](./scripts/README.md) for details.
+
+## Testing
+
+The Playwright test runs against a live BigBlueButton server with this plugin
+installed. Set the server URL and shared secret before running it:
+
+```bash
+BBB_URL=https://bbb.example.com \
+BBB_SECRET=<shared-secret> \
+npm test
+```
+
+The test creates and ends its own meeting. `BBB_URL` may be the server root or
+the BigBlueButton API root ending in `/bigbluebutton/`.
 
 If you install the plugin separately from the manifest, remember to change the
 `javascriptEntrypointUrl` in `manifest.json` to the correct endpoint.
