@@ -1,31 +1,60 @@
 # Presentation Notes Plugin
 
-> **NOTICE — Private & Proprietary.** This repository contains a private,
-> proprietary BigBlueButton plugin owned by BigBlueButton Inc. It is **not**
-> open source and is **not** for public distribution. Do not add a `LICENSE`
-> file, do not publish to public registries, and do not link to public-facing
-> community resources from this repo.
-
 ## Description
 
-Displays the current slide's speaker notes in a private side panel for the
-presenter and moderators. Presenters can move the meeting presentation to the
-previous or next slide from the panel; other moderators receive read-only
+Displays the current slide's speaker notes in a side panel that only the
+presenter and moderators see. Presenters can move the meeting presentation to
+the previous or next slide from the panel; other moderators receive read-only
 notes and slide position.
+
+- The notes keep their formatting (lists, bold, italic, underline,
+  strikethrough, superscript, subscript, text color and highlight) and are
+  shown under the slide title.
+- An "Up next" footer names the next slide, with its thumbnail for the
+  presenter.
+- The notes can be popped out into a separate browser window. There the
+  presenter can also change slides with the arrow keys and Page Up / Page Down.
+- The font size can be changed from the panel and is saved in the browser.
+
+## Requirements
+
+- BigBlueButton 4.0.8 or later. The plugin reads the notes from the GraphQL
+  type `pres_page_speakerNotes`, added in 4.0.8, which serves them only to the
+  current presenter and the moderators of the meeting.
+- Speaker notes extraction turned on. It is off by default: turn it on for one
+  meeting with `extractPresentationSpeakerNotes=true` in the `create` call, or
+  for the whole server with `extractPresentationSpeakerNotes=true` in
+  `/etc/bigbluebutton/bbb-web.properties`. See
+  [Enable the extraction of presentation speaker notes](https://docs.bigbluebutton.org/administration/customize#enable-the-extraction-of-presentation-speaker-notes).
+- Notes come from PowerPoint (`.ppt`, `.pptx`) and OpenDocument (`.odp`)
+  presentations converted with the default local LibreOffice conversion. PDF
+  presentations have no speaker notes.
 
 ## Building the Plugin
 
 To build the plugin for production use, follow these steps:
 
 ```bash
-cd $HOME/src/<this-plugin>
+cd $HOME/src/bbb-plugin-presentation-notes
 npm ci
 npm run build-bundle
 ```
 
 The above command will generate the `dist` folder, containing the bundled
-JavaScript file. This file can be hosted on an internal HTTPS server along
-with its `manifest.json`.
+JavaScript file named `PresentationNotesPlugin.js`, the `manifest.json` and the
+`locales/` folder. Host them together on any HTTPS server.
+
+If you install the plugin separately from the manifest, remember to change the
+`javascriptEntrypointUrl` in `manifest.json` to the correct endpoint.
+
+To use the plugin in BigBlueButton, pass this parameter in the `create` call:
+
+```
+pluginManifests=[{"url":"<your-domain>/path/to/manifest.json"}]
+```
+
+To load it in every meeting of a server, set the same value in the
+`pluginManifests` property of `/etc/bigbluebutton/bbb-web.properties`.
 
 ## Deploying for development
 
@@ -58,8 +87,11 @@ See [`scripts/README.md`](./scripts/README.md) for details.
 
 ## Testing
 
-The Playwright test runs against a live BigBlueButton server with this plugin
-installed. Set the server URL and shared secret before running it:
+The Playwright test runs against a live BigBlueButton server that loads this
+plugin and extracts speaker notes in every meeting (`pluginManifests` and
+`extractPresentationSpeakerNotes=true` in
+`/etc/bigbluebutton/bbb-web.properties`). Set the server URL and shared secret
+before running it:
 
 ```bash
 BBB_URL=https://bbb.example.com \
@@ -70,36 +102,8 @@ npm test
 The test creates and ends its own meeting. `BBB_URL` may be the server root or
 the BigBlueButton API root ending in `/bigbluebutton/`.
 
-If you install the plugin separately from the manifest, remember to change the
-`javascriptEntrypointUrl` in `manifest.json` to the correct endpoint.
-
-To use the plugin in BigBlueButton, pass this parameter in the `create` call:
-
-```
-pluginManifests=[{"url":"<your-domain>/path/to/manifest.json"}]
-```
-
-You can also add the equivalent configuration in the `.properties` file from
-`bbb-web` at `/usr/share/bbb-web/WEB-INF/classes/bigbluebutton.properties`.
-
 ## Development mode
 
-For running this plugin from source, refer to the public
+For running this plugin from source, refer to the
 [bigbluebutton-html-plugin-sdk](https://github.com/bigbluebutton/bigbluebutton-html-plugin-sdk)
-documentation, section _Running the Plugin from Source_. (The SDK itself is
-public; this plugin is not.)
-
-## Ownership & Internal Contact
-
-- **Owner team:** _<replace with internal team name>_
-- **Slack / internal channel:** _<replace with internal channel>_
-- **Issue tracker:** _<replace with internal tracker, e.g. Jira project link>_
-
-## Working in this repository
-
-This repo carries a [`CLAUDE.md`](./CLAUDE.md) that defines hard rules for
-private-template hygiene (no `LICENSE`, no public-community files,
-etc.). A CI workflow,
-[`private-template-guard`](./.github/workflows/private-template-guard.yml),
-enforces those rules on every push and pull request. If the guard fails,
-fix the violation — do not edit the workflow to bypass it.
+documentation, section _Running the Plugin from Source_.
