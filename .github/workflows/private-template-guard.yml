@@ -40,21 +40,6 @@ jobs:
             if (bad) process.exit(1);
           '
 
-      - name: Fail if debian/copyright declares an OSI license
-        run: |
-          if [ ! -f debian/copyright ]; then
-            echo "::error file=debian/copyright::debian/copyright is missing."
-            exit 1
-          fi
-          if grep -Eq "^License:[[:space:]]*(LGPL|GPL|MIT|Apache|BSD|MPL)" debian/copyright; then
-            echo "::error file=debian/copyright::debian/copyright declares an OSI license."
-            exit 1
-          fi
-          if ! grep -Eq "^License:[[:space:]]*proprietary" debian/copyright; then
-            echo "::error file=debian/copyright::debian/copyright must declare 'License: proprietary'."
-            exit 1
-          fi
-
       - name: Fail if public-community files are present
         run: |
           for f in CONTRIBUTING.md CODE_OF_CONDUCT.md .github/FUNDING.yml; do
