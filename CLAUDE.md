@@ -14,15 +14,13 @@ intentionally stripped and replaced.
 2. **`package.json` must contain `"private": true` and
    `"license": "UNLICENSED"`.** Never change `license` to LGPL, MIT,
    Apache, or any other OSI license. Never set `"private": false`.
-3. **`debian/copyright` must declare `License: proprietary`** and must
-   not reference LGPL-3.0+, GPL, MIT, Apache, BSD, or MPL.
-4. **`README.md` must keep the private/proprietary NOTICE block at the
+3. **`README.md` must keep the private/proprietary NOTICE block at the
    top.** Do not remove it when editing the README for a specific plugin.
-5. **`SECURITY.md` must not link to public BigBlueButton security
+4. **`SECURITY.md` must not link to public BigBlueButton security
    advisories or community forums.** Internal contact only.
-6. **Do not add `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`,
+5. **Do not add `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`,
    `.github/FUNDING.yml`, or public-facing issue/PR templates.**
-7. **Do not remove or weaken `.github/workflows/private-template-guard.yml`.**
+6. **Do not remove or weaken `.github/workflows/private-template-guard.yml`.**
    If it fails, fix the violation — do not edit the workflow to make
    the check pass.
 
@@ -34,7 +32,6 @@ SDK upgrades, dependency bumps). When pulling those in:
 - **Always exclude these paths from the merge** — they're intentionally
   divergent from upstream:
   - `LICENSE` (must not exist)
-  - `debian/copyright`
   - `README.md`
   - `SECURITY.md`
   - `CLAUDE.md`
@@ -58,7 +55,6 @@ private plugin:
   - `package.json` (`name`)
   - `manifest.json` (whatever name field applies)
   - `webpack.config.js` (output bundle filename)
-  - `debian/copyright` (`Upstream-Name`)
   - `README.md` (title and any plugin-specific text)
 - Keep `"private": true` and `"license": "UNLICENSED"` in `package.json`
   exactly as-is.
@@ -75,8 +71,6 @@ runs on every push to `main` and every pull request. It will fail if:
 - A `LICENSE` (or `LICENSE.md`, `LICENSE.txt`) file exists.
 - `package.json` is missing `"private": true` or has a `license` other than
   `"UNLICENSED"`.
-- `debian/copyright` declares an OSI license, or does not declare
-  `License: proprietary`.
 - Any public-community file (`CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`,
   `.github/FUNDING.yml`) is present.
 - The repo is reachable as a public repository on github.com (via an

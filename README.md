@@ -98,8 +98,8 @@ public; this plugin is not.)
 ## Working in this repository
 
 This repo carries a [`CLAUDE.md`](./CLAUDE.md) that defines hard rules for
-private-template hygiene (no `LICENSE`, proprietary `debian/copyright`,
-no public-community files, etc.). A CI workflow,
+private-template hygiene (no `LICENSE`, no public-community files,
+etc.). A CI workflow,
 [`private-template-guard`](./.github/workflows/private-template-guard.yml),
 enforces those rules on every push and pull request. If the guard fails,
 fix the violation — do not edit the workflow to bypass it.
