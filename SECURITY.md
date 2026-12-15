@@ -1,22 +1,17 @@
 # Security Policy
 
-This is a **private, proprietary** BigBlueButton plugin. Vulnerabilities should
-be reported through **internal channels only** — do not file public GitHub
-issues, do not post in public forums, and do not use the public BigBlueButton
-security advisories process.
+<!-- ## Supported Versions
 
-## Reporting a Vulnerability (Internal)
+We actively support BigBlueButton through the community forums and through security updates.
 
-If you believe you have found a security vulnerability in this plugin:
+| Version | Supported          |
+| ------- | ------------------ | -->
 
-- Contact the Blindside Networks team via an internal Slack channel
-  with as much detail as possible (reproduction steps, affected version,
-  potential impact).
 
-Do **not** include sensitive details in public issue trackers or chat channels.
+## Reporting a Vulnerability
 
-## Scope
+If you believe you have found a security vulnerability in BigBlueButton or its ecosystem (Greenlight, plugins, etc) please let us know directly by
+- using GitHub's "Report a vulnerability" functionality on https://github.com/bigbluebutton/bigbluebutton/security/advisories
+- or e-mailing security@bigbluebutton.org with as much detail as possible.
 
-This policy covers only this private plugin repository. Vulnerabilities in the
-public BigBlueButton project or the public plugin SDK should be reported
-through the public BigBlueButton security process, not here.
+Regards,... [BigBlueButton Team](https://docs.bigbluebutton.org/support/faq.html#bigbluebutton-committer)
